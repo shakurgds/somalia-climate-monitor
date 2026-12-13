@@ -1,0 +1,153 @@
+name: Build and publish
+
+# Daily at 12:40 EAT (09:40 UTC), after the ECMWF 00Z run and GloFAS are out.
+# Daad Watch is rebuilt every day. The climate risk monitor is rebuilt on its agreed rhythm
+# (scripts/monitor_due.py), when Daad Watch puts a new district at Prepare or higher, or on request.
+on:
+  schedule:
+    - cron: '40 9 * * *'
+  workflow_dispatch:
+    inputs:
+      monitor:
+        description: 'Rebuild the climate risk monitor too'
+        type: boolean
+        default: false
+      skip_daadwatch:
+        description: 'Skip the Daad Watch build (republish the last one)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+
+      # The previous run's working data (WorldPop grid, FABDEM tiles, SWALIM layers, last good outputs)
+      # so a failed source falls back to yesterday instead of nothing.
+      - name: Restore Daad Watch working data
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            daadwatch/data
+            daadwatch/out
+            daadwatch/app/data
+          key: daadwatch-${{ github.run_id }}
+          restore-keys: daadwatch-
+
+      - name: Build Daad Watch
+        if: ${{ !inputs.skip_daadwatch }}
+        working-directory: daadwatch
+        run: |
+          bash bootstrap.sh
+          PYTHONPATH=src python build/run_daily.py
+          python - <<'PY'
+          import json; log = json.load(open('out/run_log.json'))
+          bad = [k for k, v in log['steps'].items() if not v['ok']]
+          print('failed steps:', bad or 'none')
+          if bad: print('::warning::Daad Watch steps failed (page built from last good outputs): ' + ', '.join(bad))
+          if not log['steps']['dashboard']['ok']: raise SystemExit('Daad Watch page was not rebuilt')
+          PY
+
+      - name: Save Daad Watch working data
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            daadwatch/data
+            daadwatch/out
+            daadwatch/app/data
+          key: daadwatch-${{ github.run_id }}
+
+      - name: Pass Daad Watch triggers to the monitor
+        id: due
+        run: |
+          cp monitor/inputs/daadwatch.json /tmp/daadwatch_prev.json
+          python monitor/daadwatch_bundle.py daadwatch/app/data/latest.json
+          echo "monitor=$(python scripts/monitor_due.py /tmp/daadwatch_prev.json monitor/inputs/daadwatch.json '${{ inputs.monitor }}')" >> "$GITHUB_OUTPUT"
+
+      - name: Restore monitor inputs
+        if: steps.due.outputs.monitor == 'yes'
+        uses: actions/cache/restore@v4
+        with:
+          path: monitor/inputs
+          key: monitor-inputs-${{ github.run_id }}
+          restore-keys: monitor-inputs-
+
+      - name: Build climate risk monitor
+        if: steps.due.outputs.monitor == 'yes'
+        run: |
+          git checkout -- monitor/inputs/daadwatch.json monitor/inputs/gdacs_floods.csv monitor/inputs/flood_hazard_exposure.csv 2>/dev/null || true
+          python monitor/daadwatch_bundle.py daadwatch/app/data/latest.json
+          python monitor/monitor.py
+
+      - name: Save monitor inputs
+        if: steps.due.outputs.monitor == 'yes'
+        uses: actions/cache/save@v4
+        with:
+          path: monitor/inputs
+          key: monitor-inputs-${{ github.run_id }}
+
+      - name: Commit results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+          git add monitor/inputs/daadwatch.json
+          if [ "${{ steps.due.outputs.monitor }}" = "yes" ]; then
+            git add monitor/climate-risk-monitor.html monitor/map.png monitor/*.csv
+          fi
+          git diff --cached --quiet || git commit -m "Daily build $(date -u +%Y-%m-%d)"
+          git push
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/monitor _site/daadwatch/app
+          cp site/index.html _site/
+          cp monitor/climate-risk-monitor.html _site/monitor/index.html
+          cp monitor/map.png monitor/status.csv monitor/aa_package.csv _site/monitor/
+          cp daadwatch/out/daadwatch.html _site/daadwatch/index.html
+          cp -r daadwatch/app/index.html daadwatch/app/app.js daadwatch/app/render.js daadwatch/app/style.css \
+                daadwatch/app/leaflet.js daadwatch/app/leaflet.css daadwatch/app/data _site/daadwatch/app/
+          python scripts/stamp_site.py _site
+
+      # Both pages as single files, for meetings without a connection (Actions -> this run -> Artifacts)
+      - name: Offline pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-pack-${{ github.run_number }}
+          path: |
+            monitor/climate-risk-monitor.html
+            daadwatch/out/daadwatch.html
+          retention-days: 30
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4

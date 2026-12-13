@@ -1,0 +1,10 @@
+event_id,from,to,level,deaths,displaced,affected,houses,where,pcodes,note
+1101908,2023-03-20,2023-04-14,Orange,20,140000,175000,,"Baardheere, Baidoa, Burtinle",SO2602 SO2401 SO1702,"Deaths reported as 10 and 20 in Baardheere; largest kept"
+1102133,2023-07-05,2023-07-07,Green,2,24000,,,"Balcad, Wanla Weyn, Jowhar",SO2103 SO2307 SO2101,
+1102258,2023-10-04,2023-12-06,Orange,55,345546,1861000,,"Jubaland, Hirshabelle, South West, Galmudug, Puntland (state level); Baidoa, Garowe",SO2401 SO1701,"State figures; largest per state kept, overlapping entries not added"
+1102588,2024-04-19,2024-04-21,Green,4,250,350,,"Berbera, Belet Weyne, Mogadishu, Baidoa",SO1202 SO2001 SO2201 SO2401,
+1102715,2024-06-23,2024-06-25,Green,2,,1500,11,Mogadishu,SO2201,
+1103249,2025-04-15,2025-04-17,Green,4,7020,38190,,"Jowhar, Sool, Baidoa, Iskushuban, Wanla Weyn, Gaalkacyo",SO2101 SO2401 SO1604 SO2307 SO1801,
+1103268,2025-05-08,2025-05-15,Green,7,,3720,620,"Mogadishu, Balcad",SO2201 SO2103,"Also 200 households evacuated in Mogadishu"
+1103859,2026-04-26,2026-04-28,Green,,4068,,,"Dayniile, Mogadishu",SO2201,
+1104170,2026-09-16,2026-09-18,Green,,,,30,Mogadishu,SO2201,

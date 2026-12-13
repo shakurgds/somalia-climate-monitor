@@ -1,0 +1,19 @@
+__pycache__/
+*.part
+_site/
+# monitor: large HDX downloads (refetched each run, cached between runs)
+monitor/inputs/som_rain.csv
+monitor/inputs/eth_rain.csv
+monitor/inputs/som_ndvi.csv
+monitor/inputs/floodscan.xlsx
+monitor/inputs/iom_ett.xlsx
+monitor/inputs/acled_pv.xlsx
+monitor/inputs/ipc_som.geojson
+# Daad Watch: generated each run (cached between runs, published to the site)
+daadwatch/data/*.tif
+daadwatch/data/fabdem/
+daadwatch/data/swalim_geonode/
+daadwatch/data/indices/
+daadwatch/app/data/
+daadwatch/out/*.npz
+daadwatch/out/*.pt
