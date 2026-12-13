@@ -1,0 +1,12 @@
+# torch (CPU) is installed separately: pip install torch --index-url https://download.pytorch.org/whl/cpu
+numpy
+pandas
+geopandas
+scipy
+matplotlib
+openpyxl
+rasterio
+scikit-image
+scikit-learn
+shapely
+requests

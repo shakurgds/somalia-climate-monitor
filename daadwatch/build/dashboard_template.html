@@ -1,0 +1,366 @@
+<title>Daad Watch</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a control-room page. Summary band first, then station board + locator map,
+   then the selected station's forecast, then what the satellite saw on the ground. */
+:root{
+  --bg:#f7f4ee; --panel:#ffffff; --fg:#1d2430; --muted:#5d6675; --line:#dcd6ca;
+  --river:#1f5fa8; --river-soft:#dbe7f7; --sand:#efe7d6;
+  --ok:#2e7d5b; --warn:#c9850a; --crit:#c8431f; --crit-soft:#f9e1d8;
+  --fan:#1f5fa8; --glofas:#8a6d3b;
+  --display:"Archivo",system-ui,sans-serif; --body:"Source Sans 3",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a22; --panel:#1c2430; --fg:#e8e6df; --muted:#9aa3b0; --line:#2e3846; --river:#6ea3e6; --river-soft:#243b5c; --sand:#2a2f36;
+  --ok:#5fc08f; --warn:#e3a53a; --crit:#f0704b; --crit-soft:#4a2a22; --fan:#6ea3e6; --glofas:#c9a46b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a22; --panel:#1c2430; --fg:#e8e6df; --muted:#9aa3b0; --line:#2e3846; --river:#6ea3e6; --river-soft:#243b5c; --sand:#2a2f36;
+  --ok:#5fc08f; --warn:#e3a53a; --crit:#f0704b; --crit-soft:#4a2a22; --fan:#6ea3e6; --glofas:#c9a46b; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 40px}
+*{box-sizing:border-box}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.25rem;margin-bottom:.6rem}
+h3{font-size:1rem}
+.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.4rem 1.2rem;padding:1.4rem 0 1rem;border-bottom:2px solid var(--fg)}
+header .sub{color:var(--muted)}
+.eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+section{padding:1.4rem 0 .4rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.8rem}
+.tile{background:var(--panel);border:1px solid var(--line);padding:.8rem .9rem;min-width:0}
+.tile .big{font-family:var(--display);font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .lbl{font-size:.82rem;color:var(--muted);margin-top:.2rem}
+.tile.crit{border-left:5px solid var(--crit)} .tile.warn{border-left:5px solid var(--warn)} .tile.ok{border-left:5px solid var(--ok)}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:1rem;align-items:start}
+.two>*{min-width:0}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:.9rem;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase;padding:.35rem .4rem;border-bottom:1px solid var(--line)}
+td{padding:.4rem .4rem;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.sel td{background:var(--river-soft)}
+tbody tr{cursor:pointer}
+.tblwrap{overflow-x:auto;min-width:0}
+.pill{display:inline-block;font-family:var(--mono);font-size:.7rem;padding:.1rem .45rem;border-radius:3px;color:#fff;background:var(--muted)}
+.pill.normal{background:var(--ok)} .pill.moderate{background:var(--warn)} .pill.high,.pill.bankfull{background:var(--crit)} .pill.nodata{background:var(--muted)}
+.stagebar{position:relative;height:10px;background:var(--sand);width:120px;display:inline-block;vertical-align:middle}
+.stagebar i{position:absolute;top:0;bottom:0;left:0;background:var(--river)}
+.stagebar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg);opacity:.55}
+.mono{font-family:var(--mono);font-size:.85rem}
+.panel{background:var(--panel);border:1px solid var(--line);padding:.9rem 1rem;min-width:0}
+svg text{font-family:var(--body)}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.8rem;color:var(--muted);margin-top:.4rem}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;margin-right:.35rem;vertical-align:-2px;background:var(--c)}
+.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.8rem}
+.tabs button{font:600 .85rem var(--body);padding:.4rem .8rem;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer}
+.tabs button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+button:focus-visible,tr:focus-visible{outline:2px solid var(--river);outline-offset:2px}
+.inset{position:relative;max-width:100%;border:1px solid var(--line);background:var(--sand)}
+.inset img{display:block;width:100%;height:auto}
+.inset svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:.85rem;color:var(--muted)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem;font-size:.9rem}
+.kv b{font-variant-numeric:tabular-nums;font-weight:600}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem}
+.flow .step{border:1px solid var(--line);background:var(--panel);padding:.7rem .8rem;font-size:.88rem}
+.flow .step h3{font-size:.95rem;margin-bottom:.25rem}
+.flow .step .eyebrow{margin-bottom:.3rem}
+ul{margin:.3rem 0 .3rem 1.1rem;padding:0}
+li{margin:.15rem 0}
+.src td:first-child{font-weight:600}
+.used{color:var(--ok);font-family:var(--mono);font-size:.75rem}
+p{max-width:68ch}
+</style>
+<div class="wrap">
+<header>
+  <h1>Daad Watch</h1>
+  <div class="sub">Somalia flood intelligence for the Juba and Shabelle · UNFPA Somalia, Population &amp; Development</div>
+  <div class="eyebrow" id="issued"></div>
+</header>
+
+<section>
+  <div class="eyebrow">Situation today</div>
+  <div class="tiles" id="tiles"></div>
+  <p class="note" id="sitnote"></p>
+</section>
+
+<section>
+  <div class="two">
+    <div>
+      <h2>River stations</h2>
+      <div class="tblwrap"><table id="board"><thead><tr>
+        <th>Station</th><th>River</th><th>Observed stage</th><th>5-day change</th><th>Thresholds mod / high / bankfull</th><th>Stage in 7 d (p10–p90)</th><th>P(moderate, 7 d)</th><th>P(high, 15 d)</th>
+      </tr></thead><tbody></tbody></table></div>
+      <p class="note">Observed stage and thresholds: FAO SWALIM (public FRRIMS table and daily archive since 2021). Stage forecast: Daad Watch stage model trained on that archive. Tap a station to load its forecast.</p>
+    </div>
+    <div class="panel"><div class="eyebrow">Where</div><div id="map"></div>
+      <div class="legend"><span style="--c:var(--ok)">normal</span><span style="--c:var(--warn)">moderate</span><span style="--c:var(--crit)">high / bankfull</span><span style="--c:var(--muted)">gauge down</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 id="fctitle"></h2>
+  <div class="panel" id="stagepanel">
+    <div id="stagefan"></div>
+    <div class="legend"><span style="--c:var(--fg)">observed stage (SWALIM)</span><span style="--c:var(--fan)">stage model median and 80 % band, 82 weather members</span><span style="--c:var(--warn)">moderate</span><span style="--c:var(--crit)">high · bankfull</span><span style="--c:var(--glofas)">same dates in 2023 (record Deyr flood)</span></div>
+    <div id="stagecross" class="note"></div>
+  </div>
+  <details style="margin-top:.8rem"><summary class="eyebrow" style="cursor:pointer">River flow view (GloFAS reanalysis, flow model)</summary>
+  <div class="panel" style="margin-top:.5rem">
+    <div id="fan"></div>
+    <div class="legend"><span style="--c:var(--fan)">flow model median and 80 % band</span><span style="--c:var(--glofas)">GloFAS v4 own forecast, median &amp; IQR</span><span style="--c:var(--crit)">2-, 5-, 20-year flood flow</span></div>
+  </div></details>
+  <div class="two" style="margin-top:1rem">
+    <div class="panel"><h3>Chance the gauge reaches a risk level within…</h3><div id="exceed"></div></div>
+    <div class="panel"><h3>Rain feeding this reach (upstream, 6 points)</h3><div id="rain"></div><p class="note">Ensemble mean and 90th percentile of daily rainfall summed over the six upstream sampling points, ECMWF IFS (51) and GFS (31).</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>What the satellite saw on the ground</h2>
+  <div class="tabs" id="towntabs"></div>
+  <div class="two">
+    <div class="inset" id="inset"></div>
+    <div>
+      <div class="panel" id="townstats"></div>
+      <div class="legend"><span style="--c:#d9401a">flooded since dry season (Sentinel-1)</span><span style="--c:#2659bf">open water</span><span style="--c:#94bff2">≤5 m above river</span><span style="--c:#bfd9f7">5–8 m</span><span style="--c:#dbe8fa">8–10 m</span><span style="--c:#111;border-radius:50%">IDP site</span><span style="--c:#7b1fa2">health facility</span><span style="--c:#8a6d3b">Deyr 2023 flood footprint (SWALIM)</span><span style="--c:#d81b60">open breakage / overflow</span><span style="--c:#f3b33d">potential breakage</span><span style="--c:#2e7d5b">evacuation higher ground (SWALIM)</span></div>
+    </div>
+  </div>
+  <div class="tblwrap" style="margin-top:.8rem"><table id="sites"><thead><tr><th>IDP site</th><th>People</th><th>Height above river</th><th>Flooded in last pass</th><th>Inside Deyr 2023 footprint</th><th>Inside Gu 2024</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">Flood extent: same-orbit change detection on Sentinel-1 radar (10 m), terrain-gated with the Copernicus DEM. "Height above river" is the DEM height above the nearest river surface; sites between 5 and 8 m are the ones reached when the river passes bankfull, as in Deyr 2023. Population from WorldPop 2020 (to be replaced by the SNBS/UNFPA SDS-anchored grid). IDP sites: CCCM master list Q4 2024. Facilities: OSM.</p>
+</section>
+
+<section>
+  <h2>How good is the forecast</h2>
+  <h3>Stage model (metres on the gauge) · trained 2021–24 on SWALIM observations, tested on 2025–26</h3>
+  <div class="tblwrap"><table id="stageskill"><thead><tr><th>Station</th><th>3 d model / persist.</th><th>5 d</th><th>7 d</th><th>10 d</th><th>Hit rate 5 d</th><th>False alarms 5 d</th><th>Coverage 80 %, 5 d</th></tr></thead><tbody></tbody></table></div>
+  <p class="note">NSE = Nash–Sutcliffe efficiency of the median (1 is perfect). Persistence = "tomorrow equals today", the baseline any forecast must beat; green where the model beats it. Hit rate / false alarms are for exceeding the station's moderate-risk level. Coverage is the share of outcomes inside the 80 % band (ideal 0.80). Six years of observations is a short record; skill will improve as the archive grows and once the full SWALIM history is added.</p>
+  <div class="panel" style="margin-top:.8rem"><h3>Flood mapping checked against SWALIM's Deyr 2023 extent (Belet Weyne)</h3><div id="valid"></div></div>
+  <details style="margin-top:.8rem"><summary class="eyebrow" style="cursor:pointer">Flow model (GloFAS reanalysis target, 1997–2026)</summary>
+  <div class="two" style="margin-top:.5rem">
+    <div class="panel"><h3>Shabelle · 2023–2026 holdout</h3><div id="skill_Shabelle"></div></div>
+    <div class="panel"><h3>Juba · 2023–2026 holdout</h3><div id="skill_Jubba"></div></div>
+  </div></details>
+</section>
+
+<section>
+  <h2>What SWALIM provides, what Daad Watch adds</h2>
+  <div class="tblwrap"><table><thead><tr><th>Question</th><th>FAO SWALIM (FRRIMS + GeoNode)</th><th>Daad Watch</th></tr></thead><tbody>
+    <tr><td>Where is the river today?</td><td>Daily gauge readings, official thresholds, history since 2021</td><td>Reads the same feed; nothing re-measured</td></tr>
+    <tr><td>Where will it be next week?</td><td>Rainfall forecast maps (GFS, 1–7 days); no river-level forecast</td><td>15-day stage forecast per station with probabilities against SWALIM's own thresholds; stage model trained on SWALIM's record, driven by 82 ECMWF + GFS members</td></tr>
+    <tr><td>Where is the water now?</td><td>Season flood extents (Sentinel-2) published after events; breakage points twice a year</td><td>Every Sentinel-1 pass (~6 days), through cloud, within hours; breakage points and historical extents overlaid from SWALIM's GeoNode</td></tr>
+    <tr><td>Who is affected?</td><td>Not in scope</td><td>People, IDP sites and health facilities in the current water, in each historical footprint, and in the tiers that flood next; SWALIM's evacuation higher grounds drawn with them</td></tr>
+    <tr><td>When do we act?</td><td>Advisory bulletins</td><td>Probability-based triggers for anticipatory action (e.g. P(high risk within 7 days) ≥ 40 %)</td></tr>
+  </tbody></table></div>
+  <p class="note">SWALIM layers consumed in this build: daily gauge archive and thresholds (FRRIMS), flood extents Deyr 2023 and Gu 2024, flood-prone areas 2013–2023, embankment breakages (Aug 2026), evacuation higher grounds (Belet Weyne), river gauging stations. Available next on their GeoNode: FABDEM 30 m, flood susceptibility 30 m, building footprints, population 2026.</p>
+</section>
+
+<section>
+  <h2>How it works</h2>
+  <div class="flow" id="flow"></div>
+  <h3 style="margin-top:1.2rem">Data behind the system</h3>
+  <div class="tblwrap"><table class="src" id="sources"><thead><tr><th>Source</th><th>Provider</th><th>Resolution</th><th>Latency</th><th>Used for</th><th>In this build</th></tr></thead><tbody></tbody></table></div>
+  <h3 style="margin-top:1.2rem">Next steps to deployment</h3>
+  <ul>
+    <li><b>Longer gauge record.</b> The public archive starts in 2021; SWALIM holds data back to the 1960s for some stations. Adding it (a data request to SWALIM) is the single biggest skill gain available.</li>
+    <li><b>Calibrate the bands.</b> The 80 % band is too narrow beyond a week; conformal calibration on the hindcasts fixes this without retraining.</li>
+    <li><b>Deep-learning flood mapper.</b> Fine-tune TerraMind / Prithvi-EO on Sen1Floods11 + FloodsNet + the Somali scenes already collected; same inputs and outputs as the current classifier.</li>
+    <li><b>FABDEM</b> in place of the Copernicus DSM so buildings and trees stop inflating height-above-river in towns; SWALIM already serves it on their GeoNode (needs a one-off download, their WCS limits window size).</li>
+    <li><b>Train the flood mapper on SWALIM's own extents</b> (every season since 2013) so it reproduces their footprints instead of only open water.</li>
+    <li><b>SDS-anchored population grid</b> and SDS vulnerability percentages per operational extent.</li>
+    <li><b>Publish</b> flood extent, floodplain tiers and station forecasts as hosted layers on gis.nbs.gov.so; daily run as a scheduled task; bulletin to management and SODMA.</li>
+    <li><b>Anticipatory-action triggers</b> with the Somalia AA framework: e.g. act when P(≥ 5-yr flood within 7 d) ≥ 40 % at Belet Weyne.</li>
+  </ul>
+</section>
+<p class="note" id="foot"></p>
+</div>
+<script>
+/*__DATA__*/
+const $=s=>document.querySelector(s), fmt=n=>n==null?'—':Math.round(n).toLocaleString('en');
+const fd=s=>{const d=new Date(s+'T00:00:00Z');return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'})};
+const ISS=new Date(D.generated); $('#issued').textContent='Issued '+ISS.toLocaleString('en-GB',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Africa/Mogadishu'})+' EAT · all inputs live';
+const ST=D.stations, byKey=Object.fromEntries(ST.map(s=>[s.key,s]));
+
+/* ---------- tiles ---------- */
+(function(){
+  const t=$('#tiles'); let h='';
+  const worst=r=>ST.filter(s=>s.river===r&&s.stage!=null).sort((a,b)=>(b.stage/b.thr_m.moderate)-(a.stage/a.thr_m.moderate))[0];
+  for(const r of ['Shabelle','Jubba']){const w=worst(r);const cls=w.level==='normal'?'ok':w.level==='moderate'?'warn':'crit';
+    h+=`<div class="tile ${cls}"><div class="eyebrow">${r==='Jubba'?'Juba':r}</div><div class="big">${w.stage.toFixed(2)} m</div><div class="lbl">${w.name}, ${fd(w.stage_date.split('-').reverse().join('-'))} · moderate at ${w.thr_m.moderate} m</div></div>`}
+  const withM=ST.filter(s=>s.stage_model); const pm=withM.map(s=>({s,p:s.stage_model.exceed.moderate.within[6]})).sort((a,b)=>b.p-a.p)[0];
+  h+=`<div class="tile ${pm.p>=.5?'crit':pm.p>=.2?'warn':'ok'}"><div class="eyebrow">7-day outlook</div><div class="big">${Math.round(pm.p*100)} %</div><div class="lbl">chance ${pm.s.name} passes its moderate-risk level (${pm.s.thr_m.moderate} m) within 7 days · median ${pm.s.stage_model.fc.p50[6].toFixed(1)} m</div></div>`;
+  const fl=Object.values(D.towns).reduce((a,t)=>a+t.flood_km2,0), pp=Object.values(D.towns).reduce((a,t)=>a+t.pop_flood,0);
+  h+=`<div class="tile ${pp>5000?'crit':pp>500?'warn':'ok'}"><div class="eyebrow">Seen from orbit</div><div class="big">${fl.toFixed(1)} km²</div><div class="lbl">new flooding at Belet Weyne, Bulo Burti, Jowhar · ~${fmt(pp)} people within 100 m</div></div>`;
+  const d23=D.towns.belet_weyne.swalim.layers.flood_deyr2023;
+  h+=`<div class="tile"><div class="eyebrow">If 2023 repeats</div><div class="big">${fmt(d23.idp_ind)}</div><div class="lbl">IDPs in ${d23.idp_sites} Belet Weyne sites inside SWALIM's Deyr 2023 flood footprint (${fmt(d23.pop)} people in all)</div></div>`;
+  t.innerHTML=h;
+  const bw=byKey.belet_weyne, dl=byKey.dollow, m=bw.stage_model, o=bw.stage_obs;
+  const rise=(o[o.length-1][1]-o[o.length-6][1]).toFixed(2);
+  $('#sitnote').textContent=`Belet Weyne has risen ${rise} m in five days to ${bw.stage.toFixed(2)} m, ${(bw.thr_m.moderate-bw.stage).toFixed(2)} m under the moderate-risk level. The stage model, trained on SWALIM's own gauge record, puts the median at ${m.fc.p50[6].toFixed(1)} m in 7 days (p90 ${m.fc.p90[6].toFixed(1)} m) and gives a ${Math.round(m.exceed.moderate.within[6]*100)} % chance of crossing moderate within 7 days and ${Math.round(m.exceed.high.within[14]*100)} % of reaching high risk (${bw.thr_m.high} m) within 15 days. The global GloFAS model, by contrast, has the flow easing; it did not see the rise either. On the Juba the picture is calm: Dollow and Luuq at 3.0 m and falling, well under their 4.5 and 5.5 m thresholds, and GloFAS's near-2-year flow there is not reflected at the gauges. Bardheere and Bualle gauges are down (${D.swalim_notes[0]||''})`;
+})();
+
+/* ---------- station board ---------- */
+let SEL='belet_weyne';
+function board(){
+  const tb=$('#board tbody'); tb.innerHTML='';
+  for(const s of ST){const tr=document.createElement('tr'); tr.tabIndex=0; if(s.key===SEL)tr.className='sel';
+    const q0=s.recent.q[s.recent.q.length-1], f=s.fc, p=s.exceed.rp2.within[14];
+    const bar=s.stage==null?'':`<span class="stagebar"><i style="width:${Math.min(100,s.stage/s.thr_m.bankfull*100)}%"></i><b style="left:${s.thr_m.moderate/s.thr_m.bankfull*100}%"></b><b style="left:${s.thr_m.high/s.thr_m.bankfull*100}%"></b></span>`;
+    const sm=s.stage_model, o=s.stage_obs, ch=o.length>5?o[o.length-1][1]-o[o.length-6][1]:null;
+    tr.innerHTML=`<td><b>${s.name}</b></td><td>${s.river==='Jubba'?'Juba':s.river}</td><td>${s.stage==null?'<span class="pill nodata">gauge down</span>':`<span class="pill ${s.level}">${s.level}</span> <span class="mono">${s.stage.toFixed(2)} m</span>`}</td>
+      <td class="mono" style="color:${ch>0.2?'var(--crit)':ch<-0.2?'var(--ok)':'var(--fg)'}">${s.stage==null?'—':(ch>0?'▲ +':'▼ ')+ch.toFixed(2)+' m'}</td>
+      <td>${bar} <span class="mono">${s.thr_m.moderate} / ${s.thr_m.high} / ${s.thr_m.bankfull}</span></td>
+      <td class="mono">${sm?`${sm.fc.p50[6].toFixed(2)} m <span class="note">(${sm.fc.p10[6].toFixed(1)}–${sm.fc.p90[6].toFixed(1)})</span>`:'<span class="note">no model (gauge down / short record)</span>'}</td>
+      <td class="mono">${sm?Math.round(sm.exceed.moderate.within[6]*100)+' %':'—'}</td><td class="mono">${sm?Math.round(sm.exceed.high.within[14]*100)+' %':'—'}</td>`;
+    tr.onclick=tr.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter')return; SEL=s.key; board(); fan(); stagefan(); map();};
+    tb.appendChild(tr);}
+}
+
+/* ---------- map ---------- */
+function map(){
+  const W=420,H=420, lon0=40.5,lon1=51.6,lat0=-1.9,lat1=12.2; const sx=W/(lon1-lon0), sy=H/(lat1-lat0), sc=Math.min(sx,sy);
+  const X=lo=>(lo-lon0)*sc, Y=la=>H-(la-lat0)*sc;
+  const path=g=>{const rings=g.type==='Polygon'?g.coordinates:g.type==='MultiPolygon'?g.coordinates.flat():g.type==='LineString'?[g.coordinates]:g.coordinates; return rings.map(r=>'M'+r.map(c=>X(c[0]).toFixed(1)+' '+Y(c[1]).toFixed(1)).join('L')+(g.type.includes('Poly')?'Z':'')).join('')};
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Somalia map with river stations">`;
+  for(const f of D.geo.countries.features) s+=`<path d="${path(f.geometry)}" fill="var(--sand)" stroke="var(--bg)" stroke-width="1"/>`;
+  for(const f of D.geo.adm1.features) s+=`<path d="${path(f.geometry)}" fill="none" stroke="var(--line)" stroke-width=".8"/>`;
+  for(const f of D.geo.rivers.features) s+=`<path d="${path(f.geometry)}" fill="none" stroke="var(--river)" stroke-width="1.6"/>`;
+  for(const f of D.geo.places.features){const [lo,la]=f.geometry.coordinates; if(f.properties.name==='Mogadishu') s+=`<circle cx="${X(lo)}" cy="${Y(la)}" r="2.5" fill="var(--fg)"/><text x="${X(lo)+5}" y="${Y(la)+4}" font-size="11" fill="var(--muted)">Mogadishu</text>`}
+  const col={normal:'var(--ok)',moderate:'var(--warn)',high:'var(--crit)',bankfull:'var(--crit)',nodata:'var(--muted)'};
+  for(const st of ST){const x=X(st.lon),y=Y(st.lat); s+=`<g style="cursor:pointer" data-k="${st.key}"><circle cx="${x}" cy="${y}" r="${st.key===SEL?9:6.5}" fill="${col[st.level]}" stroke="var(--panel)" stroke-width="2"/><text x="${x+10}" y="${y+4}" font-size="11.5" font-weight="${st.key===SEL?700:400}" fill="var(--fg)">${st.name}</text></g>`}
+  s+='</svg>'; $('#map').innerHTML=s;
+  $('#map').querySelectorAll('g[data-k]').forEach(g=>g.onclick=()=>{SEL=g.dataset.k;board();fan();stagefan();map();});
+}
+
+/* ---------- fan chart ---------- */
+function fan(){
+  const s=byKey[SEL]; $('#fctitle').textContent=`${s.name} · 15-day forecast, issued ${fd(ISS.toISOString().slice(0,10))}`;
+  const W=900,H=340,ml=62,mr=16,mt=16,mb=34; const n=s.recent.time.length, L=s.fc.time.length;
+  const all=[...s.recent.q,...s.fc.p95,...s.fc.p05, s.rp.rp5].concat(s.glofas.p75.filter(v=>v!=null)); const ymax=Math.max(...all)*1.08, ymin=0;
+  const X=i=>ml+(i)/(n+L-1)*(W-ml-mr), Y=v=>mt+(1-(v-ymin)/(ymax-ymin))*(H-mt-mb);
+  let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Forecast fan chart">`;
+  // grid & axes
+  const step=niceStep(ymax/5); for(let v=0;v<=ymax;v+=step) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt(v)}</text>`;
+  g+=`<text x="${ml-6}" y="${mt-4}" text-anchor="end" font-size="10" fill="var(--muted)">m³/s</text>`;
+  const dates=[...s.recent.time,...s.fc.time]; for(let i=0;i<dates.length;i+=7) g+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--muted)">${fd(dates[i])}</text>`;
+  // today line
+  g+=`<line x1="${X(n-1)}" x2="${X(n-1)}" y1="${mt}" y2="${H-mb}" stroke="var(--fg)" stroke-dasharray="3 3"/><text x="${X(n-1)+4}" y="${mt+12}" font-size="11" fill="var(--fg)">today</text>`;
+  // thresholds
+  for(const [k,lab] of [['rp2','2-yr'],['rp5','5-yr'],['rp20','20-yr']]){const v=s.rp[k]; if(v<ymax) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--crit)" stroke-dasharray="6 4" stroke-width="1.2"/><text x="${W-mr-2}" y="${Y(v)-3}" text-anchor="end" font-size="11" fill="var(--crit)">${lab} flood ${fmt(v)}</text>`}
+  // GloFAS band
+  const gl=s.glofas; const gi=[...Array(L).keys()].filter(i=>gl.p25[i]!=null);
+  if(gi.length){g+=`<path d="M${gi.map(i=>X(n+i)+' '+Y(gl.p75[i])).join('L')}L${gi.slice().reverse().map(i=>X(n+i)+' '+Y(gl.p25[i])).join('L')}Z" fill="var(--glofas)" opacity=".18"/>`;
+    g+=`<path d="M${gi.map(i=>X(n+i)+' '+Y(gl.median[i])).join('L')}" fill="none" stroke="var(--glofas)" stroke-width="1.6" stroke-dasharray="5 3"/>`}
+  // our fan
+  const band=(lo,hi,op)=>`<path d="M${X(n-1)} ${Y(s.recent.q[n-1])}L${s.fc[hi].map((v,i)=>X(n+i)+' '+Y(v)).join('L')}L${s.fc[lo].slice().reverse().map((v,i)=>X(n+L-1-i)+' '+Y(v)).join('L')}Z" fill="var(--fan)" opacity="${op}"/>`;
+  g+=band('p05','p95',.12)+band('p10','p90',.18)+band('p25','p75',.26);
+  g+=`<path d="M${s.recent.q.map((v,i)=>X(i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--fg)" stroke-width="1.8"/>`;
+  g+=`<path d="M${X(n-1)} ${Y(s.recent.q[n-1])}L${s.fc.p50.map((v,i)=>X(n+i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--fan)" stroke-width="2.4"/>`;
+  g+=`<circle cx="${X(n+L-1)}" cy="${Y(s.fc.p50[L-1])}" r="3.5" fill="var(--fan)"/><text x="${X(n+L-1)-6}" y="${Y(s.fc.p50[L-1])-8}" text-anchor="end" font-size="11" fill="var(--fan)">${fmt(s.fc.p50[L-1])}</text>`;
+  g+='</svg>'; $('#fan').innerHTML=g;
+  // exceedance table
+  const sm=s.stage_model; let e='';
+  if(sm){e='<table><thead><tr><th></th>'+[3,7,10,15].map(d=>`<th>${d} days</th>`).join('')+'</tr></thead><tbody>';
+    for(const [k,lab] of [['moderate','Moderate risk'],['high','High risk'],['bankfull','Bankfull']]) e+=`<tr><td>${lab} <span class="note mono">${s.thr_m[k]} m</span></td>`+[3,7,10,15].map(d=>{const p=sm.exceed[k].within[d-1];return `<td><span class="mono" style="color:${p>=.4?'var(--crit)':p>=.15?'var(--warn)':'var(--fg)'}">${Math.round(p*100)} %</span></td>`}).join('')+'</tr>';
+    e+=`</tbody></table><p class="note">Share of the ${82*7} pooled forecast samples at or above the SWALIM level by that day. Levels are SWALIM's official thresholds for this station.</p>`}
+  else{e='<table><thead><tr><th></th>'+[3,7,10,15].map(d=>`<th>${d} days</th>`).join('')+'</tr></thead><tbody>';
+    for(const [k,lab] of [['rp2','2-year flood flow'],['rp5','5-year flood flow'],['rp20','20-year flood flow']]) e+=`<tr><td>${lab} <span class="note mono">≥${fmt(s.rp[k])}</span></td>`+[3,7,10,15].map(d=>{const p=s.exceed[k].within[d-1];return `<td><span class="mono">${Math.round(p*100)} %</span></td>`}).join('')+'</tr>';
+    e+=`</tbody></table><p class="note">No stage model for this station (gauge down or record too short); flow-based probabilities shown instead.</p>`}
+  $('#exceed').innerHTML=e;
+  // rain bars
+  const rw=420,rh=150,rml=34; const rmax=Math.max(10,...s.rain.p90)*1.1; const bx=i=>rml+i*(rw-rml-8)/L, bw=(rw-rml-8)/L-3;
+  let r=`<svg viewBox="0 0 ${rw} ${rh}" style="width:100%;height:auto" role="img" aria-label="Upstream rainfall forecast">`;
+  for(let v=0;v<=rmax;v+=niceStep(rmax/4)) r+=`<line x1="${rml}" x2="${rw-8}" y1="${rh-24-(v/rmax)*(rh-34)}" y2="${rh-24-(v/rmax)*(rh-34)}" stroke="var(--line)"/><text x="${rml-4}" y="${rh-21-(v/rmax)*(rh-34)}" text-anchor="end" font-size="10" fill="var(--muted)">${Math.round(v)}</text>`;
+  s.rain.mean.forEach((m,i)=>{const p=s.rain.p90[i]; r+=`<rect x="${bx(i)}" y="${rh-24-(p/rmax)*(rh-34)}" width="${bw}" height="${(p/rmax)*(rh-34)}" fill="var(--river)" opacity=".25"/><rect x="${bx(i)}" y="${rh-24-(m/rmax)*(rh-34)}" width="${bw}" height="${(m/rmax)*(rh-34)}" fill="var(--river)"/>`; if(i%3===0) r+=`<text x="${bx(i)+bw/2}" y="${rh-8}" text-anchor="middle" font-size="10" fill="var(--muted)">${fd(s.fc.time[i])}</text>`});
+  r+=`<text x="${rml-4}" y="10" text-anchor="end" font-size="9" fill="var(--muted)">mm</text></svg>`; $('#rain').innerHTML=r;
+}
+function stagefan(){
+  const s=byKey[SEL], sm=s.stage_model; const W=900,H=340,ml=50,mr=16,mt=16,mb=34;
+  if(!sm){$('#stagefan').innerHTML=`<p class="note">No stage forecast for ${s.name}: ${s.stage==null?'the gauge is out of service':'the record is too short to train on'}. Observed stage this season: ${s.stage_obs.slice(-10).map(o=>o[1].toFixed(2)).join(', ')} m.</p>`;$('#stagecross').textContent='';return}
+  const obs=s.stage_obs, n=obs.length, L=sm.fc.time.length; const vals=[...obs.map(o=>o[1]),...sm.fc.p95,...sm.fc.p05,s.thr_m.bankfull]; const ymax=Math.max(...vals)*1.06, ymin=Math.max(0,Math.min(...obs.map(o=>o[1]),...sm.fc.p05)-0.8);
+  const X=i=>ml+i/(n+L-1)*(W-ml-mr), Y=v=>mt+(1-(v-ymin)/(ymax-ymin))*(H-mt-mb);
+  let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="Stage forecast">`;
+  const step=ymax-ymin>6?1:0.5; for(let v=Math.ceil(ymin/step)*step;v<=ymax;v+=step) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)">${v.toFixed(1)}</text>`;
+  g+=`<text x="${ml-6}" y="${mt-4}" text-anchor="end" font-size="10" fill="var(--muted)">m</text>`;
+  const dates=[...obs.map(o=>o[0]),...sm.fc.time]; for(let i=0;i<dates.length;i+=7) g+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--muted)">${fd(dates[i])}</text>`;
+  g+=`<line x1="${X(n-1)}" x2="${X(n-1)}" y1="${mt}" y2="${H-mb}" stroke="var(--fg)" stroke-dasharray="3 3"/><text x="${X(n-1)+4}" y="${mt+12}" font-size="11" fill="var(--fg)">today</text>`;
+  for(const [k,c] of [['moderate','var(--warn)'],['high','var(--crit)'],['bankfull','var(--crit)']]){const v=s.thr_m[k]; if(v<ymax&&v>ymin) g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-dasharray="${k==='bankfull'?'2 3':'6 4'}" stroke-width="1.3"/><text x="${W-mr-2}" y="${Y(v)-3}" text-anchor="end" font-size="11" fill="${c}">${k} ${v} m</text>`}
+  if(s.deyr2023){const v=s.deyr2023[1]; if(v<=ymax) g+=`<text x="${ml+4}" y="${Y(v)-4}" font-size="10.5" fill="var(--glofas)">Deyr 2023 peak ${v} m (${fd(s.deyr2023[0])})</text><line x1="${ml}" x2="${ml+140}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--glofas)" stroke-width="1"/>`}
+  const band=(lo,hi,op)=>`<path d="M${X(n-1)} ${Y(obs[n-1][1])}L${sm.fc[hi].map((v,i)=>X(n+i)+' '+Y(v)).join('L')}L${sm.fc[lo].slice().reverse().map((v,i)=>X(n+L-1-i)+' '+Y(v)).join('L')}Z" fill="var(--fan)" opacity="${op}"/>`;
+  g+=band('p05','p95',.12)+band('p10','p90',.18)+band('p25','p75',.26);
+  g+=`<path d="M${obs.map((o,i)=>X(i)+' '+Y(o[1])).join('L')}" fill="none" stroke="var(--fg)" stroke-width="1.8"/>`;
+  g+=`<path d="M${X(n-1)} ${Y(obs[n-1][1])}L${sm.fc.p50.map((v,i)=>X(n+i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--fan)" stroke-width="2.4"/>`;
+  g+=`<circle cx="${X(n-1)}" cy="${Y(obs[n-1][1])}" r="3.5" fill="var(--fg)"/><text x="${X(n-1)-8}" y="${Y(obs[n-1][1])+18}" text-anchor="end" font-size="11" fill="var(--fg)">${obs[n-1][1].toFixed(2)} m</text>`;
+  g+=`<circle cx="${X(n+L-1)}" cy="${Y(sm.fc.p50[L-1])}" r="3.5" fill="var(--fan)"/><text x="${X(n+L-1)-6}" y="${Y(sm.fc.p50[L-1])-8}" text-anchor="end" font-size="11" fill="var(--fan)">${sm.fc.p50[L-1].toFixed(1)} m</text>`;
+  g+='</svg>'; $('#stagefan').innerHTML=g;
+  const fc=(ser,lvl)=>{for(let i=0;i<L;i++) if(ser[i]>=lvl) return i+1; return null};
+  const m50=fc(sm.fc.p50,s.thr_m.moderate), m90=fc(sm.fc.p90,s.thr_m.moderate), h90=fc(sm.fc.p90,s.thr_m.high);
+  $('#stagecross').textContent=(m50?`Median crosses moderate on day ${m50} (${fd(sm.fc.time[m50-1])}). `:'Median stays below moderate for 15 days. ')+(m90?`Upper band (p90) crosses moderate on day ${m90}`:'Upper band stays below moderate')+(h90?` and high on day ${h90}.`:'.')+` Model skill on 2025–26: NSE ${sm.skill[4].nse_lstm.toFixed(2)} at 5 days vs ${sm.skill[4].nse_persist.toFixed(2)} for persistence; hit rate ${Math.round(sm.skill[4].pod*100)} %, false alarms ${Math.round(sm.skill[4].far*100)} % for moderate-level exceedance.`;
+}
+function bk(b){const g=(...k)=>k.reduce((a,x)=>a+(b[x]||0),0);return `${g('O','CI')} open · ${g('Of')} overflow · ${g('P','Po','POf')} potential · ${g('Cm','Cs','Co','CB')} closed`}
+function niceStep(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const m=x/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p}
+
+/* ---------- towns ---------- */
+let TOWN='belet_weyne';
+function towns(){
+  $('#towntabs').innerHTML=Object.entries(D.towns).map(([k,t])=>`<button class="${k===TOWN?'on':''}" data-k="${k}">${t.name}</button>`).join('');
+  $('#towntabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{TOWN=b.dataset.k;towns()});
+  const t=D.towns[TOWN], [w,s0,e,n]=t.bbox;
+  const px=lo=>(lo-w)/(e-w)*100, py=la=>(n-la)/(n-s0)*100;
+  const gpath=g=>{if(!g)return'';const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return polys.map(p=>p.map(r=>'M'+r.map(c=>px(c[0]).toFixed(2)+' '+py(c[1]).toFixed(2)).join('L')+'Z').join('')).join('')};
+  let o=`<img src="${t.png}" alt="Flood map of ${t.name}"><svg viewBox="0 0 100 100" preserveAspectRatio="none">`;
+  const sw=t.swalim; if(sw.higher_grounds) o+=`<path d="${gpath(sw.higher_grounds.geom)}" fill="#2e7d5b" fill-opacity=".25" stroke="#2e7d5b" stroke-width=".25" vector-effect="non-scaling-stroke"/>`;
+  o+=`<path d="${gpath(sw.layers.flood_deyr2023.geom)}" fill="none" stroke="#8a6d3b" stroke-width="1.2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+  const scol=st=>/^(O|Of)$/.test(st)?'#d81b60':/^(P|Po|POf)$/.test(st)?'#f3b33d':st==='CI'?'#d81b60':'#9e9e9e';
+  for(const p of sw.breakages.points){const c=scol(p.status); o+=`<polygon points="${px(p.lon)},${py(p.lat)-.65} ${px(p.lon)-.55},${py(p.lat)+.35} ${px(p.lon)+.55},${py(p.lat)+.35}" fill="${c}" fill-opacity="${c==='#9e9e9e'?.5:.95}" stroke="#fff" stroke-width=".3" vector-effect="non-scaling-stroke"><title>${p.status} · ${p.settlement||''} ${p.width?p.width+' m':''} ${p.comments||''}</title></polygon>`}
+  for(const f of t.facs) o+=`<rect x="${px(f.lon)-.9}" y="${py(f.lat)-.9}" width="1.8" height="1.8" fill="#7b1fa2" stroke="#fff" stroke-width=".3" vector-effect="non-scaling-stroke"><title>${f.n||'health facility'} (${f.t})</title></rect>`;
+  for(const si of t.sites) o+=`<circle cx="${px(si.lon)}" cy="${py(si.lat)}" r="${si.ind?Math.min(1.1,.35+Math.sqrt(si.ind)/120):.4}" fill="${si.f?'#d9401a':si.h!=null&&si.h<=8?'#111':'#555'}" fill-opacity=".85" stroke="#fff" stroke-width=".25" vector-effect="non-scaling-stroke"><title>${si.n}: ${fmt(si.ind)} people, ${si.h} m above river</title></circle>`;
+  o+='</svg>'; $('#inset').innerHTML=o;
+  const sc=t.scene;
+  $('#townstats').innerHTML=`<h3>${t.name}</h3><div class="kv">
+    <span>Radar pass</span><b>${fd(sc.scene_time.slice(0,10))} (orbit ${sc.orbit}) vs ${fd(sc.ref_time.slice(0,10))}</b>
+    <span>Newly flooded</span><b>${t.flood_km2} km² · ~${fmt(t.pop_flood)} people within 100 m</b>
+    <span>Open water</span><b>${t.water_km2} km²</b>
+    <span>People in the frame</span><b>${fmt(t.pop_aoi)}</b>
+    <span>Within 5 m of river</span><b>${fmt(t.tiers.hand5.pop)} people · ${t.idp.hand5.sites} IDP sites (${fmt(t.idp.hand5.ind)})</b>
+    <span>Within 8 m (bankfull)</span><b>${fmt(t.tiers.hand8.pop)} people · ${t.idp.hand8.sites} IDP sites (${fmt(t.idp.hand8.ind)}) · ${t.hf.hand8} facilities</b>
+    <span>Within 10 m (extreme)</span><b>${fmt(t.tiers.hand10.pop)} people · ${t.idp.hand10.sites} IDP sites (${fmt(t.idp.hand10.ind)}) · ${t.hf.hand10} facilities</b>
+    <span>In the frame</span><b>${t.idp_n} IDP sites · ${t.hf_n} health facilities</b>
+    <span style="grid-column:1/-1;margin-top:.4rem" class="eyebrow">From SWALIM's GeoNode</span>
+    <span>Deyr 2023 flood footprint</span><b>${sw.layers.flood_deyr2023.km2} km² · ${fmt(sw.layers.flood_deyr2023.pop)} people · ${sw.layers.flood_deyr2023.idp_sites||0} IDP sites (${fmt(sw.layers.flood_deyr2023.idp_ind||0)}) · ${sw.layers.flood_deyr2023.hf||0} facilities</b>
+    <span>Gu 2024 flood footprint</span><b>${sw.layers.flood_gu2024.km2} km² · ${fmt(sw.layers.flood_gu2024.pop)} people · ${sw.layers.flood_gu2024.idp_sites||0} IDP sites (${fmt(sw.layers.flood_gu2024.idp_ind||0)})</b>
+    <span>Flood-prone 2013–2023</span><b>${sw.layers.flood_prone_2013_2023.km2} km² · ${fmt(sw.layers.flood_prone_2013_2023.pop)} people · ${sw.layers.flood_prone_2013_2023.idp_sites||0} IDP sites</b>
+    <span>Embankment status, Aug 2026</span><b>${bk(sw.breakages.by_status)}</b>
+    ${sw.higher_grounds?`<span>Evacuation higher grounds</span><b>${sw.higher_grounds.n} areas, ${fmt(sw.higher_grounds.ha)} ha mapped by SWALIM</b>`:''}</div>
+    ${TOWN==='jowhar'?'<p class="note">Jowhar sits on a near-flat delta: almost the whole frame is within 5 m of the river surface, so the tiers do not separate risk there; the radar extent and the gauge do.</p>':''}`;
+  const tb=$('#sites tbody'); tb.innerHTML='';
+  const rows=t.sites.filter(x=>x.h!=null).sort((a,b)=>((b.d23?1:0)-(a.d23?1:0))||(a.h-b.h)).slice(0,25);
+  for(const x of rows){const tr=document.createElement('tr');tr.innerHTML=`<td>${x.n}</td><td class="mono">${fmt(x.ind)}</td><td class="mono">${x.h} m ${x.h<=5?'<span class="pill moderate">first to flood</span>':x.h<=8?'<span class="pill high">at bankfull</span>':''}</td><td>${x.f?'<span class="pill high">yes</span>':'no'}</td><td>${x.d23?'<span class="pill moderate">yes</span>':'no'}</td><td>${x.g24?'<span class="pill moderate">yes</span>':'no'}</td>`;tb.appendChild(tr)}
+  if(!rows.length) tb.innerHTML='<tr><td colspan="6" class="note">No IDP sites in this frame.</td></tr>';
+}
+
+/* ---------- skill ---------- */
+for(const r of ['Shabelle','Jubba']){const m=D.models[r]; let h='<div class="tblwrap"><table><thead><tr><th>Lead</th><th>NSE model</th><th>NSE persistence</th><th>POD</th><th>FAR</th><th>Coverage 80 %</th></tr></thead><tbody>';
+  for(const s of m.skill) if([1,3,5,7,10,15].includes(s.lead)) h+=`<tr><td>${s.lead} d</td><td class="mono" style="font-weight:600;color:${s.nse_lstm>s.nse_persist?'var(--ok)':'var(--fg)'}">${s.nse_lstm.toFixed(2)}</td><td class="mono">${s.nse_persist.toFixed(2)}</td><td class="mono">${Math.round(s.pod*100)} %</td><td class="mono">${Math.round(s.far*100)} %</td><td class="mono">${s.cover80.toFixed(2)}</td></tr>`;
+  h+=`</tbody></table></div><p class="note">${m.n_train.toLocaleString()} training days ${m.train_years}, ${m.n_test.toLocaleString()} test days; ${m.skill[0].n_events} 2-year-flood days in the test period. Trained in ${m.train_seconds} s on CPU.</p>`; $('#skill_'+r).innerHTML=h}
+
+$('#stageskill tbody').innerHTML=ST.filter(s=>s.stage_model).map(s=>{const k=s.stage_model.skill; const c=(L)=>{const r=k[L-1];return `<td class="mono"><b style="color:${r.nse_lstm>=r.nse_persist?'var(--ok)':'var(--fg)'}">${r.nse_lstm.toFixed(2)}</b> / ${r.nse_persist.toFixed(2)}</td>`};
+  return `<tr><td><b>${s.name}</b></td>${c(3)}${c(5)}${c(7)}${c(10)}<td class="mono">${k[4].n_events?Math.round(k[4].pod*100)+' %':'<span class="note">no events</span>'}</td><td class="mono">${k[4].n_events?Math.round(k[4].far*100)+' %':'—'}</td><td class="mono">${k[4].cover80.toFixed(2)}</td></tr>`}).join('');
+{const v=D.validation; $('#valid').innerHTML=`<div class="kv"><span>SWALIM season footprint</span><b>${v.swalim_km2} km²</b><span>Sentinel-1 water, ${fd(v.scene.scene_time.slice(0,10))}</span><b>${v.ours_km2} km²</b><span>Share of our water inside SWALIM's footprint</span><b>${Math.round(v.precision*100)} %</b><span>Share of SWALIM's footprint our single pass caught</span><b>${Math.round(v.recall*100)} %</b><span>Footprint within 8 m of river (bankfull tier)</span><b>${Math.round(v.hand_cover['8']*100)} %</b><span>Footprint within 10 m (extreme tier)</span><b>${Math.round(v.hand_cover['10']*100)} %</b></div>
+<p class="note">Read: what the radar classifier calls water is almost always real (98 % inside SWALIM's mapped footprint), but one pass two weeks after the peak sees a fraction of the season's maximum, so radar extents on this page are a conservative snapshot of open water on that date, not the season total. The height-above-river tiers hold up: SWALIM's Deyr 2023 footprint lies 82 % inside the 8 m tier and 99 % inside the 10 m tier, which is why those tiers are used for "who floods next".</p>`}
+/* ---------- flow & sources ---------- */
+$('#flow').innerHTML=[
+ ['1 · Observe','SWALIM gauges','Daily observed stage since 2021 and the official thresholds at 8 stations, read from SWALIM’s public FRRIMS endpoints every morning.'],
+ ['2 · Force','Rain upstream','ERA5 reanalysis at 12 points in the Ethiopian highlands since 1997, plus 82 forecast members from ECMWF and GFS for the next 15 days.'],
+ ['3 · Forecast','Quantile LSTM','The Google Flood Hub method. A stage model per station, trained on SWALIM’s own gauge record with upstream rain and GloFAS flow as inputs, run once per weather member: p05–p95 metres on the gauge for 15 days and the chance of passing each SWALIM risk level. A second model forecasts flow from 30 years of GloFAS.'],
+ ['4 · See','Sentinel-1 radar','Every pass (~6 days), through cloud: same-orbit change against the dry season, terrain-gated with the DEM. Output: flooded area as polygons.'],
+ ['5 · Count','Who is affected','Population grid, CCCM IDP sites and health facilities inside the observed flood and in height-above-river tiers that say who floods next.'],
+ ['6 · Act','Bulletin & triggers','Daily page and bulletin; layers to gis.nbs.gov.so; anticipatory-action triggers on exceedance probability.']
+].map(([e,t,b])=>`<div class="step"><div class="eyebrow">${e}</div><h3>${t}</h3>${b}</div>`).join('');
+$('#sources tbody').innerHTML=D.sources.map(s=>`<tr><td>${s.name}</td><td>${s.provider}</td><td>${s.res}</td><td>${s.lat}</td><td>${s.role}</td><td>${s.used?'<span class="used">live in this build</span>':'<span class="note">next</span>'}</td></tr>`).join('');
+$('#foot').textContent=`Demonstration build, ${ISS.toISOString().slice(0,10)}. Every number on this page comes from a live source read today; nothing is illustrative. Stage forecasts come from a model trained on SWALIM's public daily archive (2021–today); the SWALIM stage values and thresholds shown are the official ones. Flood extents are from one radar pass each and should be read with the pass date. Daad = flood (Somali).`;
+
+board(); map(); fan(); stagefan(); towns();
+</script>

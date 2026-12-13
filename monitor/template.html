@@ -1,0 +1,74 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Somalia Climate Risk Monitor</title><meta name="claude:search" content="A district climate risk monitor for Somalia: a clickable map and short tables that turn rain, vegetation, flood water, displacement, river forecasts and insecurity into one action stage per district, with the people in need of reproductive health and GBV services. It reads like an early warning bulletin or humanitarian situation map.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&display=swap">
+<style>{{CSS}}</style></head><body>
+<header class="band top">
+<div class="topbar"><p class="kicker">UNFPA Somalia · climate risk monitor</p><div class="theme" role="group" aria-label="Theme"><button type="button" data-m="auto">Auto</button><button type="button" data-m="light">Light</button><button type="button" data-m="dark">Dark</button></div></div>
+<h1>{{TITLE}}</h1>
+<p class="age" id="age"></p>
+<p class="lede">{{LEDE}}</p>
+{{EVENT}}
+<div class="strip">{{STRIP}}</div>
+<p class="datal">{{DATAL}}</p>
+</header>
+<section class="band main">
+<div class="mapcol">
+<div class="tabs" role="tablist" aria-label="Map layer">{{TABS}}</div>
+<p class="ltitle" id="ltitle"></p>
+<div class="map"><svg id="map" viewBox="{{VB}}" role="img" aria-label="Map of Somalia districts">
+<defs><pattern id="hp" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" style="fill:var(--ink)"/></pattern></defs>
+<g id="dist">{{PATHS}}</g><g class="hatch" id="hatch">{{HATCH}}</g><g class="reg">{{REG}}</g><g class="lbl" id="lbl">{{LABELS}}</g></svg>
+<div id="tip" hidden></div></div>
+<div class="legend" id="legend"></div>
+<p class="disc">The names and boundaries on this map do not imply any UNFPA position on legal status or borders.</p>
+</div>
+<aside class="card" id="card" aria-live="polite"></aside>
+</section>
+<section class="band alt" id="pkg">
+<h2>Act now and pre-position: people in need</h2>
+<p class="cap">{{PK_TOT}} Births use a crude birth rate of {{CBR}} per 1,000 (UN WPP 2024) and 15% complicated (MISP). Supply quantities (RH kits, clean delivery kits, dignity kits) are not shown: the tool can estimate them once the RH and humanitarian teams confirm UNFPA stock, standards and facility lists. Select a row for the district.</p>
+<div class="scroll"><table id="pktbl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+<p class="btns"><button id="dl" type="button" hidden>Download as CSV</button></p>
+</section>
+<section class="band" id="ready">
+<h2>Check before acting</h2>
+<p class="cap">Warning signs, but no flood or drought status yet. Verify with partners, river gauges or IOM site lists before spending. {{CHANGES}}</p>
+<h3 class="rh">Drought signs (a line also names any flood sign)</h3><ul class="rlist" id="rlist_d"></ul>
+<h3 class="rh">Flood signs and follow-up</h3><ul class="rlist" id="rlist"></ul>
+</section>
+<section class="band" id="past">
+<details><summary><h2>Past floods: what was reported</h2></summary>
+<p class="cap">{{PAST_NOTE}} Largest figure reported for each place; media-based, so small and remote floods are missing.</p>
+<div class="scroll"><table class="past"><thead><tr><th>Season</th><th class="n">Deaths</th><th class="n">Displaced</th><th>Where</th><th>Stage now</th></tr></thead><tbody>{{PAST_ROWS}}</tbody></table></div>
+</details>
+<details><summary><h2>How the monitor decides, and its limits</h2></summary>
+<div class="rules">
+<div><h3>Stages</h3><ul>
+<li><b>Act now</b>: flood with water seen by satellite, flood arrivals or a Daad Watch "Act"; drought with drought arrivals. Services go to where people are.</li>
+<li><b>Pre-position</b>: flood with rain, upstream rain or a Daad Watch trigger still coming; any Daad Watch "Prepare"; any drought. Supplies move before the peak.</li>
+<li><b>Readiness</b>: warning signs but no flood or drought status. Alert focal points and check stock.</li>
+<li><b>Follow-up</b>: a flood district with no flood water or flood arrivals now and below-normal rain in the last 30 days, even if the season as a whole was wet. Restock and check facilities. Its card shows the people in need; they are not in the table total.</li>
+<li><b>Hard to reach</b>: any district with a stage and {{INSECURE}} or more violent incidents (ACLED) in 12 months. The stage stays; delivery changes.</li>
+<li><b>Conflict surge</b>: last month's conflict deaths at least three times the district's monthly average over the 11 months before, and at least 50. Shown as a warning; it does not change the stage.</li></ul>
+<h3>Signals</h3><ul>
+<li><b>Flood</b>: in the flood zone (at least {{PRONE}}% of people in the modelled 1-in-10-year river flood zone, JRC GloFAS, or inside 2023 flood water) with one signal, but where only the model puts it in the zone, heavy rain alone is not enough; outside it, {{MOVE}}+ flood arrivals plus one more. Signals: rain SPI-3 at least +{{WET_SPI}}; satellite water at least a 1-in-{{FS_RP}}-year extent on two days; {{MOVE}}+ IOM flood arrivals in 8 weeks; rain in the Ethiopian highlands at SPI +{{UP_SPI}} or more for Juba and Shabelle districts (now: {{UP}}); a Daad Watch river trigger or flash-flood watch.</li>
+<li><b>Drought</b>: six-month SPI at or below {{DRY_SPI}} and vegetation (VCI) under {{VCI_LOW}}.</li>
+<li><b>Warning sign</b>: one drought signal, {{MOVE}}+ flood or drought arrivals, or unusual water outside the flood zone. Heavy rain alone is not one. Conflict arrivals are shown but are not a sign.</li></ul></div>
+<div><h3>Read with care</h3><ul>
+<li>People in need are estimates: births at {{CBR}} per 1,000 a year (UN WPP 2024) and 15% complicated (MISP); SDS 2026 replaces the birth rate in {{PILOTS}}. No supply quantities are estimated; they can be added once UNFPA stock, standards and facility lists are confirmed.</li>
+<li>Satellite flood water (FloodScan) is about 9 km: it confirms, it does not map. IOM tracks {{IOM_N}} districts; elsewhere "not tracked" is not zero.</li>
+<li>Daad Watch covers 12 river towns and 5 flash-flood towns; only its trigger level is used, and only when under 3 days old. Its forecasts are on <a href="{{DW_PAGE}}">its own page</a>; SWALIM issues the official warnings.</li>
+<li>ACLED counts reported incidents; it does not show who controls a road. Its terms bar passing on its data, so only counts appear.</li>
+<li>Drought here means rain and vegetation signs, not drought as FSNAU or IPC define it. The IPC food security phase is shown beside it for context and does not change the stage.</li>
+<li>Updates: {{ROUTINE}}, and the same day a district moves to Act now or Pre-position.</li></ul></div>
+</div>
+</details>
+<details id="sources"><summary><h2>Where every number comes from</h2></summary>
+<p class="cap">Each figure on this page, its source and how it is worked out. All inputs are open data; the script that builds the page (monitor.py) reproduces it exactly from the stored inputs.</p>
+<div class="scroll"><table class="past src"><thead><tr><th>Figure</th><th>Now</th><th>Source</th><th>How it is worked out</th></tr></thead><tbody>{{SOURCES}}</tbody></table></div>
+</details>
+</section>
+<footer class="band">Sources: WFP CHIRPS rainfall and MODIS NDVI by district, Somalia and Ethiopia (HDX); AER FloodScan via OCHA (HDX); IOM DTM Emergency Trends Tracking (HDX); IPC acute food insecurity (HDX); ACLED political violence by district (HDX); GDACS flood impacts from the JRC Global Reporting Tool; JRC Copernicus GloFAS river flood hazard maps; UNOSAT 2023 flood extent; WorldPop 2025; WHO health sites 2022; OCHA COD-AB, 74 pre-war districts; Daad Watch. Proof of concept v9 (11 December 2026), open data only, Population and Development unit.</footer>
+<script id="data" type="application/json">{{DATA}}</script>
+<script>{{JS}}</script>
+</body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daad Watch</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><h1>Daad Watch</h1><span class="sub"><i>daad</i> = flood · River flood forecast for the Juba and Shabelle, and the women and girls it reaches · built on FAO SWALIM data</span></div>
+    <div class="towns" id="towns"></div>
+    <div class="meta" id="issued"></div>
+  </header>
+  <div id="main">
+    <aside id="side">
+      <div class="tabs" id="tabs"><button data-t="forecast" class="on">Forecast</button><button data-t="impact">Who is reached</button><button data-t="whatif">Scenarios</button><button data-t="act">Act</button><button data-t="season">Season</button><button data-t="flash">Flash floods</button><button data-t="about">How we know</button></div>
+      <div class="pane" id="pane-forecast"></div>
+      <div class="pane" id="pane-impact" hidden></div>
+      <div class="pane" id="pane-whatif" hidden></div>
+      <div class="pane" id="pane-act" hidden></div>
+      <div class="pane" id="pane-season" hidden></div>
+      <div class="pane" id="pane-flash" hidden></div>
+      <div class="pane" id="pane-about" hidden></div>
+    </aside>
+    <div id="map"></div>
+    <button id="layerbtn" class="layerbtn" aria-label="Map layers">Layers</button>
+    <div id="layers" class="layers"></div>
+  </div>
+</div>
+<script src="leaflet.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
