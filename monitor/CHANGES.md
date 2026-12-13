@@ -1,3 +1,13 @@
+# Monitor v10 (13 Dec 2026): two flood zones, river and flash
+
+Abdishakur (13 Dec): the flood zone was wrong; floods here are riverine. Hobyo and Iskushuban have no river but sat in the zone because the JRC GloFAS hazard maps also model seasonal riverbeds (toggas). He chose two zones.
+
+- **River zone**: the 25 districts that reach within 25 km of the Juba or Shabelle (Natural Earth river lines, `hazard_exposure.py`, column `riverine`). A district is in the zone with at least 5% of people in the JRC 1-in-10-year flood, or in 2023 flood water. Rules for River flood are as in v9.
+- **Flash-flood zone**: every other district with at least 5% of people in modelled togga flooding or in 2023 flood water (16 districts). Satellite water there is a warning sign (Readiness). A Flash flood status needs satellite water and 500+ IOM flood arrivals together (Act now), or a Daad Watch flash-flood alert (Pre-position). Flood arrivals plus another sign no longer make a River flood in these districts.
+- New map layer "Flash zone"; cards show the flash-zone share; hazard chips read River flood, Flash flood, Flash flood signs.
+- Result on data to 30 Nov 2026: Act now 9 to 6 (Jowhar, Belet Weyne, Kismayo, Balcad, Bulo Burto, Baardheere), 615,000 people, 6,460 births in 3 months. Hobyo, Ceel Waaq and Buur Hakaba move to Readiness (satellite water in the flash-flood zone); Iskushuban and Rab Dhuure drop from Follow-up.
+- Nationally 1.8 million people in the river zone (1-in-10), 0.4 million in the flash-flood zone.
+
 # Monitor v9 (11 Dec 2026)
 
 Same page link as v8: https://claude.ai/artifact/WrkpHeRRoPHd3yDTo7pEPE . v8 files stay in combined_v8/. Thresholds and the monthly inputs are unchanged. The flood zone is now modelled (below), so four districts move from Readiness to Act now: 9 Act now, 11 Readiness, 3 Follow-up.

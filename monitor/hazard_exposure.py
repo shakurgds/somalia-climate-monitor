@@ -8,14 +8,14 @@ Population: WorldPop R2025A 2025 constrained 100 m (total and women 15-49), resc
 Run once per hazard-map release (not every monitor run):  python combined_v9/hazard_exposure.py
 Downloads to a scratch folder (default /tmp/dl, about 200 MB) and writes inputs/flood_hazard_exposure.csv.
 """
-import sys, urllib.request
+import sys, json, urllib.request
 from pathlib import Path
 import numpy as np, pandas as pd, geopandas as gpd, rasterio
 from rasterio.features import rasterize
 from rasterio.warp import reproject, Resampling
 
 OUT = Path(__file__).resolve().parent
-P = OUT.parent
+P = OUT / 'data'
 DL = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('/tmp/dl')
 JRC = 'https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/'
 TILES = ['ID160_N20_E40', 'ID161_N10_E40', 'ID162_N0_E40', 'ID170_N20_E50', 'ID171_N10_E50']   # the 10-degree tiles over Somalia
@@ -63,11 +63,22 @@ g['idx'] = range(1, len(g) + 1)
 order = g.assign(_a=g.to_crs(32638).area).sort_values('_a', ascending=False)        # largest first, so small districts are not overwritten
 dmask = rasterize(((geom, i) for geom, i in zip(order.geometry, order.idx)), out_shape=shape, transform=tr, fill=0, dtype='int32')
 zs = lambda arr: np.bincount(dmask.ravel(), weights=arr.ravel(), minlength=len(g) + 1)[1:]
+# River corridor: JRC models every drainage line with a large catchment, including the seasonal wadis (togga) of the
+# north and centre, which are flash-flood channels, not rivers. The riverine zone keeps only modelled flooding within
+# CORRIDOR_KM of the Juba and Shabelle (Natural Earth river lines, as shipped with Daad Watch: daadwatch/data/geo_somalia.json).
+CORRIDOR_KM = 25
+rv = gpd.GeoDataFrame.from_features(json.loads((OUT.parent / 'daadwatch' / 'data' / 'geo_somalia.json').read_text())['rivers']['features'], crs=4326)
+rv = rv[rv['name'].isin(['Jubba', 'Shebele', 'Shabeelle', 'Genale'])]
+corr = gpd.GeoSeries([rv.to_crs(32638).unary_union.buffer(CORRIDOR_KM * 1000)], crs=32638).to_crs(crs)
+cmask = rasterize([(corr.iloc[0], 1)], out_shape=shape, transform=tr, fill=0, dtype='uint8').astype(bool)
 res = pd.DataFrame(index=g.index)
 res['pop_wp'] = zs(pop)
+res['riverine'] = g.to_crs(32638).intersects(corr.to_crs(32638).iloc[0]).astype(int)   # district touches the corridor
 for rp in RPS:
     m = hazard(rp)
     res[f'pop_rp{rp}'] = zs(pop * m); res[f'wra_rp{rp}'] = zs(wra * m)
-    print(f'RP{rp}: {res[f"pop_rp{rp}"].sum():,.0f} people, {res[f"wra_rp{rp}"].sum():,.0f} women 15-49')
+    res[f'pop_rp{rp}_riv'] = zs(pop * (m & cmask)); res[f'wra_rp{rp}_riv'] = zs(wra * (m & cmask))
+    print(f'RP{rp}: {res[f"pop_rp{rp}"].sum():,.0f} people, {res[f"wra_rp{rp}"].sum():,.0f} women 15-49; '
+          f'in the Juba-Shabelle corridor {res[f"pop_rp{rp}_riv"].sum():,.0f} people')
 res.round(0).astype(int).reset_index().to_csv(OUT / 'inputs' / 'flood_hazard_exposure.csv', index=False)
 print('wrote inputs/flood_hazard_exposure.csv', len(res), 'districts')
