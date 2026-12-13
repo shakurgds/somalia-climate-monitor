@@ -7,6 +7,9 @@ Abdishakur (13 Dec): the flood zone was wrong; floods here are riverine. Hobyo a
 - New map layer "Flash zone"; cards show the flash-zone share; hazard chips read River flood, Flash flood, Flash flood signs.
 - Result on data to 30 Nov 2026: Act now 9 to 6 (Jowhar, Belet Weyne, Kismayo, Balcad, Bulo Burto, Baardheere), 615,000 people, 6,460 births in 3 months. Hobyo, Ceel Waaq and Buur Hakaba move to Readiness (satellite water in the flash-flood zone); Iskushuban and Rab Dhuure drop from Follow-up.
 - Nationally 1.8 million people in the river zone (1-in-10), 0.4 million in the flash-flood zone.
+- **HNRP 2026 priority districts** (OCHA Somalia HNRP 2026, priority districts table: 21 districts at intersectoral severity 4, 1.6 million people prioritised; Daynile and Kahda counted under Banadir): new input `inputs/hnrp_priority_2026.csv`, a map layer, a card row with OCHA's PiN, a column in the package table and CSV, and a header box. Context only, the stage is unchanged. Of the 6 Act now districts, Jowhar and Belet Weyne are HNRP priorities.
+- **Shorter opening**: two sentences (districts, births, HNRP priority, hard to reach, warning signs); rain moved to the data line; drought and IPC sentences removed from the top (still in the layers and sources); conflict box one line.
+- **Works outside Claude**: the CSV download no longer needs the Claude downloads capability, so the page runs on GitHub Pages or any web server.
 
 # Monitor v9 (11 Dec 2026)
 

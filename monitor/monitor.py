@@ -31,6 +31,7 @@ FS_RP = 3            # FloodScan return period (years) at or above, on 2+ days: 
 FS_DAYS_MIN = 2
 MOVE = 500           # IOM new arrivals in 8 weeks, flood or drought, at or above: displacement signal
 PRONE = 5            # % of district population in the flood zone: modelled 1-in-10-year flood (JRC) or 2023 flood water; river zone in the Juba-Shabelle districts, flash-flood zone elsewhere
+HNRP_FILE = IN / 'hnrp_priority_2026.csv'   # OCHA Somalia 2026 HNRP: the 21 priority districts (severity 4), PiN and people targeted, p. 'Priority Districts'
 HAZ_FILE = IN / 'flood_hazard_exposure.csv'   # from hazard_exposure.py (JRC GloFAS hazard maps x WorldPop); rerun only for a new map release
 UP_SPI = 1.0         # upstream Ethiopian rain, last 3 dekads, SPI at or above: river rise likely
 BASE = (1991, 2020)  # WMO normal period for SPI
@@ -193,6 +194,8 @@ sites = ipc[ipc.admin_type.eq('idp')].copy(); sites['geometry'] = sites.geometry
 sj = gpd.sjoin(sites.to_crs(32638), dg.reset_index()[['PCODE', 'geometry']], predicate='within')
 d['ipc_idp'] = sj.groupby('PCODE').overall_phase.max().reindex(d.index)
 IPC_FROM, IPC_TO = pd.Timestamp(IPC_DATES[0]), pd.Timestamp(IPC_DATES[1])
+hn = pd.read_csv(HNRP_FILE).set_index('PCODE')
+d['hnrp'] = d.index.isin(hn.index); d['hnrp_pin'] = hn.pin.reindex(d.index)
 IPC_P3 = int(ipc.loc[ipc.geom_type.isin(['Polygon', 'MultiPolygon', 'Point']), ['phase3_population', 'phase4_population', 'phase5_population']].sum().sum())
 d['iom_flood'] = MOV['flood'].reindex(d.index); d['iom_drought'] = MOV['drought'].reindex(d.index); d['iom_conflict'] = MOV['conflict'].reindex(d.index)
 d['iom_tracked'] = d.index.isin(COVER)
@@ -353,12 +356,13 @@ SORDER = STAGES + [QUIET]
 d['_o'] = d.stage.map(SORDER.index)
 d = d.sort_values(['_o', 'births_3m', 'wra'], ascending=[True, False, False]).drop(columns='_o')
 csv = d.drop(columns=['fpop', 'fwra']).copy()
+csv['hnrp'] = np.where(csv.hnrp, 'Yes', 'No')
 for c in ['season_pct', 'last3_pct', 'footprint_pct', 'rp10_pct', 'rp100_pct', 'vci', 'vci_prev']: csv[c] = csv[c].round(1)
 for c in ['spi3', 'spi6', 'spi_last3', 'upstream_spi']: csv[c] = csv[c].round(2)
 for c in ['pop', 'wra', 'wra_at_risk', 'srh_near_flood', 'births_3m', 'plan_pop', 'comp_3m']: csv[c] = csv[c].round().astype(int)
 csv.reset_index().to_csv(OUT / 'status.csv', index=False)
 csv.reset_index().to_csv(OUT / f'status_{last:%Y-%m-%d}.csv', index=False)   # dated copy: the next run compares against it
-PK_COLS = dict(district='District', stage='Stage', access='Access', reason='Why', plan_pop='People in the affected area', pop_rp100='If a 1-in-100-year flood',
+PK_COLS = dict(district='District', stage='Stage', hnrp='HNRP 2026 priority', access='Access', reason='Why', plan_pop='People in the affected area', pop_rp100='If a 1-in-100-year flood',
                wra_at_risk='Women 15-49', births_3m='Births, next 3 months', comp_3m='Complicated births',
                srh_near_flood='SRH sites in 2023 flood zone')
 pk = csv[csv.stage.isin([ACT_NOW, PREPOS])].reset_index()
@@ -417,6 +421,8 @@ LAYERS = {
                        cols=[NONE_C, '#bdd4f9', '#649bf2', '#2171ec', '#184ea5'], labels=['normal', '1.5-3 yr', '3-5 yr', '5-10 yr', '10 yr+']),
   'dsig': dict(name='Drought', title=f'Drought signs now: six months short of rain (SPI-6 {DRY_SPI} or less), vegetation failing (VCI under {VCI_LOW}), {MOVE:,}+ drought arrivals', bins=[1, 2, 3],
               cols=[NONE_C, '#fdcfb3', '#fb904d', '#ae4300'], labels=['none', 'one sign', 'two signs', 'all three']),
+  'hnrp': dict(name='HNRP priority', title='OCHA 2026 Humanitarian Needs and Response Plan: the 21 priority districts (intersectoral severity 4)', bins=[0.5],
+               cols=[NONE_C, '#ae4300'], labels=['not a priority district', 'priority district']),
   'ipc': dict(name='Food security', title=f'IPC acute food insecurity, {IPC_PERIOD} {IPC_FROM:%b} to {IPC_TO:%b %Y}: highest phase in the district', bins=[2, 3, 4, 5],
               cols=['#cdfacd', '#fae61e', '#e67800', '#c80000', '#640000'], labels=['1 Minimal', '2 Stressed', '3 Crisis', '4 Emergency', '5 Famine'], nodata='not analysed'),
   'moved': dict(name='Displaced', title=f'New arrivals after floods, drought or conflict, {dtm_start:%-d %b} to {dtm_end:%-d %b} (IOM)', bins=[1, 500, 2000],
@@ -450,7 +456,7 @@ for pc, x in d.iterrows():
                      mf=int(np.nan_to_num(x.iom_flood)) if x.iom_tracked else None, md=int(np.nan_to_num(x.iom_drought)) if x.iom_tracked else None, mc=int(np.nan_to_num(x.iom_conflict)) if x.iom_tracked else None,
                      surge=bool(x.surge), fl=int(x.fat_lastm), fu=int(x.fat_usual),
                      riv=x.river, up=None if not x.river else round(up[x.river], 1), dwc=x.dw_cover, dwr=x.dw_river, dwf=x.dw_flash,
-                     fp=round(x.footprint_pct, 1), h10=round(x.rp10_pct, 1), fzp=round(x.flash_pct, 1), fzn=bool(x.flash_zone), h100=round(x.rp100_pct, 1), p100=int(x.pop_rp100) if x.status == FLOOD else None, srh=int(x.srh_near_flood), wra=int(round(x.wra)), w=int(round(x.wra_at_risk)),
+                     fp=round(x.footprint_pct, 1), h10=round(x.rp10_pct, 1), fzp=round(x.flash_pct, 1), fzn=bool(x.flash_zone), hn=bool(x.hnrp), hnp=None if x.hnrp_pin != x.hnrp_pin else int(x.hnrp_pin), h100=round(x.rp100_pct, 1), p100=int(x.pop_rp100) if x.status == FLOOD else None, srh=int(x.srh_near_flood), wra=int(round(x.wra)), w=int(round(x.wra_at_risk)),
                      ev=int(x.pv_events), fat=int(x.pv_fatal), evp=int(x.pv_prev), acc=bool(x.access), past=PAST.get(pc, []), l3=nz(round(x.last3_pct)),
                      hz=x.hazard, ds=int(x.dsig), ipc=nz(None if x.ipc != x.ipc else int(x.ipc)), ipci=nz(None if x.ipc_idp != x.ipc_idp else int(x.ipc_idp)), pp=int(round(x.plan_pop)), b3=int(round(x.births_3m)), comp=int(round(x.comp_3m)), wr=int(round(x.wra_at_risk)),
                      col={key: (SCOL.get(x.stage, NONE_C) if key == 'stage' else binc(L, None if key == 'moved' and not x.iom_tracked else x[key])) for key, L in LAYERS.items()}))
@@ -474,23 +480,22 @@ nat3 = np.nansum(d.last3_pct * d['pop']) / d['pop'][d.last3_pct.notna()].sum()
 since = f'{pd.Timestamp(recent_d[0]):%-d %B}'
 rain_s = (f'{season} rain so far is {nat:.0f}% of normal, but it came early: rain since {since} is {nat3:.0f}% of normal' + (' (preliminary)' if prelim else '') + '. '
           if nat >= 100 and nat3 < 80 else f'{season} rain so far is {nat:.0f}% of normal; since {since} it is {nat3:.0f}%' + (' (preliminary)' if prelim else '') + '. ')
-lede = (rain_s
-        + (f'{names(act)} need UNFPA services now; about {k(act.births_3m.sum())} births are expected there in the next 3 months. ' if len(act) else '')
-        + (f'{len(acc_a)} of them ({names(acc_a, 4)}) are hard to reach because of insecurity. ' if len(acc_a) else '')
-        + (f'{SC(READY)} more districts show warning signs and need a check before anyone spends. ' if SC(READY) else '')
-        + (f'No district meets the drought rule (six months short of rain and vegetation failing together), but {len(dsx)} show a drought sign: {names(dsx, 6)}. ' if (d.status == DRY).sum() == 0 and len(dsx)
-           else f'{(d.status == DRY).sum()} districts are in drought. ' if (d.status == DRY).sum() else '')
-        + f'IPC projects {k(IPC_P3)} people in food insecurity Phase 3 or worse to {IPC_TO:%B %Y}.')
-datal = (f'Rain to {dd(dek_end(last))}' + (' (latest dekads preliminary)' if prelim else '') + f' · vegetation to {dd(dek_end(ndvi_last))}'
+act_h = act[act.hnrp]
+nw = lambda n: ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] if n < 10 else str(n)
+lede = ((f'{names(act)} need UNFPA services now, with about {k(act.births_3m.sum())} births in the next 3 months. '
+         + (f'{nw(len(act_h))} {"is an" if len(act_h) == 1 else "are"} HNRP 2026 priority district{"" if len(act_h) == 1 else "s"} ({names(act_h, 4)})' if len(act_h) else 'None is an HNRP 2026 priority district')
+         + (f'; {len(acc_a)} {"is" if len(acc_a) == 1 else "are"} hard to reach. ' if len(acc_a) else '. ') if len(act) else 'No district needs action now. ')
+        + (f'{SC(READY)} more show warning signs.' if SC(READY) else ''))
+datal = (rain_s.strip() + ' ' + f'Rain to {dd(dek_end(last))}' + (' (latest dekads preliminary)' if prelim else '') + f' · vegetation to {dd(dek_end(ndvi_last))}'
          + f' · flood water to {dd(fs_end)} · IOM to {dd(dtm_end)} · ACLED to {ac_end:%b %Y}'
          + (f' · Daad Watch {dd(dw["generated"])}' if dw_live else f' · Daad Watch levels not used: last copy {dd(dw["generated"]) if dw else "missing"}'))
 strip = ''.join(f'<div class="st" style="--c:{SCOL[s_]}"><b>{SC(s_)}</b><span>{s_}</span></div>' for s_ in STAGES)
 strip += (f'<div class="st big"><b>{k(act.births_3m.sum())}</b><span>births in 3 months, Act now and Pre-position</span></div>' if len(act) else '')
-strip += f'<div class="st big"><b>{len(dsx)}</b><span>districts with drought signs</span></div>'
+strip += f'<div class="st big"><b>{len(act_h)} of {len(act)}</b><span>HNRP 2026 priority districts among them</span></div>' if len(act) else ''
 tabs = ''.join(f'<button role="tab" data-l="{k_}" aria-selected="{str(k_ == "stage").lower()}">{L["name"]}</button>' for k_, L in LAYERS.items())
 sg_ = d[d.surge].sort_values('fat_lastm', ascending=False)
-conf_html = ('<p class="event conf"><b>Conflict surge.</b> ' + html.escape('; '.join(f'{x.district}: {x.fat_lastm} deaths in {ac_end:%B}, against about {x.fat_usual} a month before' for _, x in sg_.iterrows()))
-             + '. Conflict does not change the stage, but expect new displacement and harder access; check with the access working group.</p>') if len(sg_) else ''
+conf_html = ('<p class="event conf"><b>Conflict surge.</b> ' + html.escape('; '.join(f'{x.district}, {x.fat_lastm} deaths in {ac_end:%B} (usually about {x.fat_usual})' for _, x in sg_.iterrows()))
+             + '. Expect displacement and harder access.</p>') if len(sg_) else ''
 ev_html = ('<p class="event"><b>Event update.</b> ' + html.escape('; '.join(f"{e['n']} moved to {e['now']}" for e in EVENT))
            + '. Send the flash note to the humanitarian unit today.</p>') if EVENT else ''
 ch_text = (f'Since {prev_run}: ' + ('no district changed stage.' if not CH else '; '.join(f"{c['n']} {c['was']} to {c['now']}" for c in CH[:10])
@@ -551,6 +556,8 @@ SOURCES = [
    f'Count of three signs: SPI-6 at or below {DRY_SPI}, VCI under {VCI_LOW}, {MOVE:,}+ drought arrivals in 8 weeks. Drought status needs the first two together.'),
   ('Food security (IPC)', f'{k(IPC_P3)} people in Phase 3+', A_(HX + 'somalia-acute-food-insecurity-country-data', 'IPC Somalia acute food insecurity (HDX)') + f', analysis {IPC_PERIOD} {IPC_FROM:%b} to {IPC_TO:%b %Y}',
    f'Highest overall phase among rural IPC areas covering at least {IPC_SHARE:.0%} of the district, and among IDP sites in it. Context only: it does not change the stage.'),
+  ('HNRP 2026 priority districts', f'{int(d.hnrp.sum())} of the monitor districts ({len(act_h)} at Act now or Pre-position)', A_('https://reliefweb.int/report/somalia/somalia-humanitarian-needs-and-response-plan-2026', 'OCHA Somalia Humanitarian Needs and Response Plan 2026') + ', priority districts table (21 districts, 1.6 million people prioritised)',
+   'The 21 districts where the HCT prioritises people at intersectoral severity 4. Daynile and Kahda are counted under Banadir, which the monitor treats as one district. Context only: it does not change the stage.'),
   ('Past floods', f'{len(gd)} events since {gd["from"].min():%Y}',
    A_('https://www.gdacs.org/', 'GDACS flood events') + ' with impacts from the JRC Global Reporting Tool; each season in the table links to its event. Checked against the GDACS API on 11 Dec 2026.',
    'Largest figure reported for each place; where one event has several entries for the same place, they are not added. Media-based, so these are floors.'),
