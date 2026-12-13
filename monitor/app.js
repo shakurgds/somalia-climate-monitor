@@ -19,6 +19,7 @@ const val = {
   hz: r => `${r.h10}% of people in the 1-in-10-year river flood zone`,
   fz: r => `${r.fzp}% of people in modelled togga flooding`,
   dsig: r => r.ds ? `${r.ds} drought sign${r.ds > 1 ? 's' : ''}` : 'no drought sign',
+  hnrp: r => r.hn ? `HNRP 2026 priority district, ${num(r.hnp)} people in need` : 'not an HNRP 2026 priority district',
   ipc: r => r.ipc == null ? 'not analysed' : `IPC Phase ${r.ipc} ${D.ipcl[r.ipc]}` + (r.ipci ? `, IDPs Phase ${r.ipci}` : ''),
 };
 let layer = 'stage';
@@ -50,6 +51,7 @@ function card(pc, scroll) {
     row(D.none, `Rain since ${D.l3from}`, r.l3 == null ? '–' : `${r.l3}% of normal`, ''),
     row(r.col.vci, 'Vegetation', r.vci == null ? '–' : `VCI ${r.vci}`, r.vprev == null ? '' : `${D.prev_label}: VCI ${r.vprev}${r.vprev < D.vci_low ? ', stressed' : ''}`),
     row(r.col.dsig, 'Drought signs', `${r.ds} of 3`, ''),
+    row(r.hn ? '#ae4300' : D.none, 'HNRP 2026 priority', r.hn ? 'Yes' : 'No', r.hn ? `OCHA: ${num(r.hnp)} people in need, severity 4` : 'Not among OCHA\'s 21 priority districts'),
     row(r.col.ipc, 'Food security (IPC)', r.ipc == null ? 'not analysed' : `Phase ${r.ipc} ${D.ipcl[r.ipc]}`, (r.ipci ? `IDP sites: Phase ${r.ipci} ${D.ipcl[r.ipci]} · ` : '') + D.ipcp),
     row(r.col.floodscan_rp, 'Flood water from satellite', rp(r.fs), r.fs >= 1.5 ? `Peak on ${r.fsd}` : ''),
     r.riv ? row(r.up >= D.T.wet ? '#649bf2' : D.none, `Rain upstream, ${r.riv}`, `SPI ${sg(r.up)}`, 'Ethiopian highlands, last 30 days') : '',
@@ -79,7 +81,7 @@ function card(pc, scroll) {
 const PC = D.pkcols, num_k = ['plan_pop', 'wra_at_risk', 'births_3m', 'comp_3m'];
 const pt = document.getElementById('pktbl');
 pt.querySelector('thead').innerHTML = '<tr><th>District</th>' + num_k.map(k => `<th class="n">${esc(PC[k])}</th>`).join('') + '</tr>';
-pt.querySelector('tbody').innerHTML = D.pk.map(r => `<tr data-pc="${esc(r.PCODE)}" tabindex="0"><td><span class="sw" style="background:${D.stages[r.stage]}"></span><b>${esc(r.district)}</b> ${esc(r.stage)}${r.access ? ' · <span class="hard">hard to reach</span>' : ''}<span class="wy">${esc(r.reason)}</span></td>` +
+pt.querySelector('tbody').innerHTML = D.pk.map(r => `<tr data-pc="${esc(r.PCODE)}" tabindex="0"><td><span class="sw" style="background:${D.stages[r.stage]}"></span><b>${esc(r.district)}</b> ${esc(r.stage)}${r.hnrp === 'Yes' ? ' · HNRP priority' : ''}${r.access ? ' · <span class="hard">hard to reach</span>' : ''}<span class="wy">${esc(r.reason)}</span></td>` +
   num_k.map(k => `<td class="n">${r[k] == null ? 'not tracked' : full(r[k])}</td>`).join('') + '</tr>').join('');
 if (D.pk.length) pt.querySelector('tfoot').innerHTML = '<tr><td>Total</td>' + num_k.map(k => `<td class="n">${full(D.pk.reduce((a, r) => a + Number(r[k]), 0))}</td>`).join('') + '</tr>';
 // readiness list
@@ -106,12 +108,16 @@ document.querySelectorAll('#pktbl tbody, #rlist, #rlist_d').forEach(el => {
 });
 // CSV download
 const dlb = document.getElementById('dl'); let dlns = null;
-claude.use('downloads').then(ns => { dlns = ns; if (ns && D.pk.length) dlb.hidden = false; }).catch(() => {});
+// works inside Claude (downloads capability) and on any ordinary web host (a plain file download)
+if (D.pk.length) dlb.hidden = false;
+if (typeof claude !== 'undefined' && claude.use) claude.use('downloads').then(ns => { dlns = ns; }).catch(() => {});
 dlb.addEventListener('click', () => {
   const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
   const keys = Object.keys(PC);
   const csv = [['PCODE', ...keys.map(k => PC[k])].map(q).join(','), ...D.pk.map(r => [r.PCODE, ...keys.map(k => r[k] == null ? 'not tracked' : r[k])].map(q).join(','))].join('\n');
-  if (dlns) dlns.save({filename: 'unfpa_somalia_aa_package.csv', data: new Blob([csv], {type: 'text/csv'})}).catch(() => {});
+  const blob = new Blob([csv], {type: 'text/csv'}), fn = 'unfpa_somalia_aa_package.csv';
+  if (dlns) { dlns.save({filename: fn, data: blob}).catch(() => {}); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); a.remove();
 });
 // theme: Auto follows the viewer or the device; Light and Dark are remembered in this browser
 {
