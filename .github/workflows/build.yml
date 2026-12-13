@@ -121,6 +121,7 @@ jobs:
             git add monitor/climate-risk-monitor.html monitor/map.png monitor/*.csv
           fi
           git diff --cached --quiet || git commit -m "Daily build $(date -u +%Y-%m-%d)"
+          git pull --rebase origin main
           git push
 
       - name: Assemble site
