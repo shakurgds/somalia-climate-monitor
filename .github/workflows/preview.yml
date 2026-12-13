@@ -1,0 +1,41 @@
+name: Publish monitor only
+
+# Publishes the landing page and the committed monitor page without building Daad Watch.
+# Daad Watch shows a placeholder until the next full build. Run by hand from the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-preview
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Assemble site
+        run: |
+          mkdir -p _site/monitor _site/daadwatch
+          cp site/index.html _site/
+          cp monitor/climate-risk-monitor.html _site/monitor/index.html
+          cp monitor/map.png monitor/status.csv monitor/aa_package.csv _site/monitor/
+          cp site/placeholder/daadwatch.html _site/daadwatch/index.html
+          python scripts/stamp_site.py _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
