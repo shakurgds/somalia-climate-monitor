@@ -16,7 +16,8 @@ const val = {
   floodscan_rp: r => r.fs >= 1.5 ? `${rp(r.fs)} water, ${r.fsd}` : 'normal',
   moved: r => r.mf == null ? 'not tracked by IOM' : `${num(r.mf + r.md + r.mc)} arrivals`,
   insec: r => `${r.ev} violent incidents`,
-  hz: r => `${r.h10}% of people in the 1-in-10-year flood zone`,
+  hz: r => `${r.h10}% of people in the 1-in-10-year river flood zone`,
+  fz: r => `${r.fzp}% of people in modelled togga flooding`,
   dsig: r => r.ds ? `${r.ds} drought sign${r.ds > 1 ? 's' : ''}` : 'no drought sign',
   ipc: r => r.ipc == null ? 'not analysed' : `IPC Phase ${r.ipc} ${D.ipcl[r.ipc]}` + (r.ipci ? `, IDPs Phase ${r.ipci}` : ''),
 };
@@ -55,6 +56,7 @@ function card(pc, scroll) {
     row(r.col.moved, 'New arrivals, 8 weeks', r.mf == null ? 'not tracked' : num(r.mf + r.md + r.mc), r.mf == null ? '' : `Floods ${num(r.mf)} · drought ${num(r.md)} · conflict ${num(r.mc)}`),
     r.dwc ? row(D.none, r.dwc === 'river' ? 'Daad Watch river trigger' : 'Daad Watch flash floods', r.dwc === 'river' ? (r.dwr || 'none') : (r.dwf || '–'), D.dw.live ? `Run of ${D.dw.date}` : `Not used: last copy ${D.dw.date || 'missing'}`) : '',
     row(r.col.insec, 'Violent incidents, 12 months', String(r.ev), (r.surge ? `Surge: ${r.fl} deaths last month, usually about ${r.fu} · ` : '') + `${r.fat} deaths in 12 months · year before ${r.evp} incidents`),
+    (r.fzn || r.fzp >= 1) ? row(r.col.fz, 'People in the flash-flood zone', `${r.fzp}%`, 'Seasonal riverbeds (toggas), 1-in-10-year model' + (r.fzn ? ' · in the flash-flood zone' : '')) : '',
     row(r.col.hz, 'People in the river flood zone', `${r.h10}%`, `1-in-10-year model · 1-in-100: ${r.h100}% · in 2023 flood water: ${r.fp}%` + (r.srh ? ` · ${r.srh} SRH sites within 1 km of 2023 water` : '')),
   ].join('');
   const pk = r.stg ? `<div class="pk" style="--c:${c}"><p><b>${esc(r.stg)}</b>${r.acc ? ' · <span class="hard">hard to reach</span>' : ''}</p><p>${esc(D.pkg[r.stg])}</p>` +

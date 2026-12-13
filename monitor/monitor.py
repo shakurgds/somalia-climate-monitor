@@ -30,7 +30,7 @@ VCI_LOW = 35         # Vegetation Condition Index below: pasture and crops faili
 FS_RP = 3            # FloodScan return period (years) at or above, on 2+ days: unusual surface water seen from space
 FS_DAYS_MIN = 2
 MOVE = 500           # IOM new arrivals in 8 weeks, flood or drought, at or above: displacement signal
-PRONE = 5            # % of district population in the flood zone: modelled 1-in-10-year river flood (JRC) or inside 2023 flood water
+PRONE = 5            # % of district population in the flood zone: modelled 1-in-10-year flood (JRC) or 2023 flood water; river zone in the Juba-Shabelle districts, flash-flood zone elsewhere
 HAZ_FILE = IN / 'flood_hazard_exposure.csv'   # from hazard_exposure.py (JRC GloFAS hazard maps x WorldPop); rerun only for a new map release
 UP_SPI = 1.0         # upstream Ethiopian rain, last 3 dekads, SPI at or above: river rise likely
 BASE = (1991, 2020)  # WMO normal period for SPI
@@ -169,8 +169,17 @@ d = d.join(pd.DataFrame({'season_pct': pct(cur), 'last3_pct': pct(cur[cur.date.i
 d['floodscan_rp'] = d.floodscan_rp.fillna(1); d['floodscan_days'] = d.floodscan_days.fillna(0).astype(int)
 d['footprint_pct'] = 100 * d.fpop / d['pop']
 hzx = pd.read_csv(HAZ_FILE).set_index('PCODE')
-d = d.join(hzx[['pop_rp10', 'wra_rp10', 'pop_rp100', 'wra_rp100']])
+# Two flood zones from the same JRC model. River: the 25 districts that reach within 25 km of the Juba or Shabelle
+# (hazard_exposure.py, `riverine`); all their modelled water counts, since the lower Shabelle and Juba floodplains spread
+# well beyond the channel. Flash: every other district, where the modelled water lies in seasonal riverbeds (toggas).
+rv = hzx.riverine.reindex(d.index).fillna(0).astype(bool)
+d = d.join(hzx[['pop_rp10', 'wra_rp10', 'pop_rp100', 'wra_rp100']].rename(columns=lambda c: c + '_all'))
+d['riverine'] = rv
+for c in ['pop_rp10', 'wra_rp10', 'pop_rp100', 'wra_rp100']: d[c] = np.where(rv, d[c + '_all'], 0)
+d['pop_flash'] = np.where(rv, 0, d.pop_rp10_all); d['wra_flash'] = np.where(rv, 0, d.wra_rp10_all)
+d = d.drop(columns=[c + '_all' for c in ['pop_rp10', 'wra_rp10', 'pop_rp100', 'wra_rp100']])
 d['rp10_pct'] = 100 * d.pop_rp10 / d['pop']; d['rp100_pct'] = 100 * d.pop_rp100 / d['pop']
+d['flash_pct'] = 100 * d.pop_flash / d['pop']
 # IPC acute food insecurity (latest analysis): highest phase among rural IPC areas covering at least IPC_SHARE of the district, and among IDP sites in it
 ipc = gpd.read_file(IN / 'ipc_som.geojson')
 IPC_DATES = IPC_VALID                     # validity period of the IPC analysis used (from the IPC national file)
@@ -246,8 +255,12 @@ for _, g_ in gd.iterrows():
         PAST.setdefault(pc, []).append(g_.season + ((' (event total: ' if many else ' (') + ', '.join(b for b in bits if b) + ')' if any(bits) else ''))
 
 # ---------------- 7. evidence and status ----------------
-obs23 = (d.footprint_pct >= PRONE) & (d.index != 'SO2201')        # VIIRS 2023 unreliable on the Mogadishu coast
+obs23 = (d.footprint_pct >= PRONE) & d.riverine & (d.index != 'SO2201')   # 2023 water counts only in Juba-Shabelle districts; VIIRS unreliable on the Mogadishu coast
 prone = obs23 | (d.rp10_pct >= PRONE)                               # modelled river flood zone, or flooded in 2023
+# flash-flood zone, for districts outside the river zone: at least PRONE% of people in modelled togga flooding, or inside 2023 flood water
+obs23_flash = (d.footprint_pct >= PRONE) & ~d.riverine & (d.index != 'SO2201')
+flash_zone = ~prone & ((d.flash_pct >= PRONE) | obs23_flash)
+d['flash_zone'] = flash_zone
 sig = pd.DataFrame(index=d.index)
 sig['f_rain'] = d.spi3 >= WET_SPI
 sig['f_sat'] = d.floodscan_days >= FS_DAYS_MIN
@@ -259,7 +272,7 @@ sig['d_rain'] = d.spi6 <= DRY_SPI
 sig['d_veg'] = d.vci < VCI_LOW
 sig['d_move'] = d.iom_drought.fillna(0) >= MOVE
 nf = sig[['f_rain', 'f_sat', 'f_move', 'f_up', 'f_dw', 'f_flash']].sum(axis=1); nd = sig[['d_rain', 'd_veg']].sum(axis=1)
-FLOOD, DRY, WATCH, NONE = 'Flood', 'Drought', 'Watch', 'Not flagged'
+FLOOD, FLASH, DRY, WATCH, NONE = 'Flood', 'Flash flood', 'Drought', 'Watch', 'Not flagged'
 d['status'] = NONE
 # Watch: one drought signal, any displacement, or flood water seen outside the flood zone. Rain alone is not a reason:
 # a wet season outside the flood zone is mostly good news for pasture.
@@ -268,20 +281,26 @@ d.loc[nd == 2, 'status'] = DRY
 # Flood: in the flood zone with any current signal; outside it, people displaced by floods plus one more signal.
 # In the modelled zone only (not flooded in 2023), rain alone is not enough: it needs a sign beyond rain, because the model
 # also floods seasonal riverbeds that heavy rain fills every wet season.
-d.loc[(obs23 & (nf >= 1)) | (prone & ~obs23 & (nf - sig.f_rain >= 1)) | (sig.f_move & (nf >= 2)) | (sig.f_dw & d.dw_river.isin(['Prepare', 'Act', 'Record flood'])), 'status'] = FLOOD
+d.loc[(obs23 & (nf >= 1)) | (prone & ~obs23 & (nf - sig.f_rain >= 1)) | (sig.f_move & (nf >= 2) & ~flash_zone) | (sig.f_dw & d.dw_river.isin(['Prepare', 'Act', 'Record flood'])), 'status'] = FLOOD
+# Flash flood: in the flash-flood zone, only when water and displaced people are both there (satellite water and
+# MOVE+ flood arrivals), or when Daad Watch's flash-flood alert is on for the town catchment. Otherwise satellite water
+# there stays a warning sign (Readiness): wadis fill every wet season.
+d.loc[flash_zone & (d.status != FLOOD) & ((sig.f_sat & sig.f_move) | (dw_live & (d.dw_flash == 'alert'))), 'status'] = FLASH
 d['after_drought'] = (d.status == FLOOD) & (d.vci_prev < VCI_LOW)
 def why(pc):
     x, s = d.loc[pc], sig.loc[pc]
     if x.status == FLOOD:
         ev = [n for n, k in [('heavy rain over 3 months', 'f_rain'), ('flood water seen by satellite', 'f_sat'), ('flood displacement', 'f_move'), (f'rain upstream on the {x.river}', 'f_up'), (f'Daad Watch river trigger: {x.dw_river}', 'f_dw'), ('Daad Watch flash-flood ' + x.dw_flash, 'f_flash')] if s[k]]
         return ('In the flood zone; ' if prone[pc] else '') + ' and '.join(ev) + '.'
+    if x.status == FLASH:
+        return 'In the flash-flood zone; ' + ('flood water seen by satellite and flood displacement.' if s.f_sat and s.f_move else f'Daad Watch flash-flood alert.')
     if x.status == DRY: return 'Two seasons short of rain and vegetation failing.'
     if x.status == WATCH:
         ws = [t_ for t_, on in [('vegetation failing although rain is near normal', s.d_veg and not s.d_rain),
                                 ('six months short of rain' + ('' if s.d_veg else ', vegetation still holding'), s.d_rain),
                                 (f'{x.iom_flood:,.0f} people displaced by floods arrived in 8 weeks', s.f_move),
                                 (f'Daad Watch flash-flood {x.dw_flash} on the town catchment', s.f_flash),
-                                ('satellite saw unusual water outside the flood zone' + (' after heavy rain' if s.f_rain else ''), s.f_sat),
+                                (('satellite saw unusual water in the flash-flood zone' if x.flash_zone else 'satellite saw unusual water outside the flood zone') + (' after heavy rain' if s.f_rain else ''), s.f_sat),
                                 (f'{x.iom_drought:,.0f} people displaced by drought arrived in 8 weeks', s.d_move)] if on]
         return ws[0][0].upper() + '; '.join(ws)[1:] + '.'
     if prone[pc]:
@@ -290,14 +309,17 @@ def why(pc):
 d['reason'] = [why(pc) for pc in d.index]
 d['dsig'] = sig[['d_rain', 'd_veg', 'd_move']].sum(axis=1)
 fsign = sig.f_move | sig.f_sat | sig.f_flash
-d['hazard'] = np.where(d.status == FLOOD, 'Flood', np.where(d.status == DRY, 'Drought',
-              np.where((d.dsig > 0) & fsign, 'Drought and flood signs', np.where(d.dsig > 0, 'Drought signs', np.where(fsign, 'Flood signs', '')))))
-fl = d.status == FLOOD
+fsl = np.where(d.flash_zone, 'Flash flood signs', 'Flood signs')
+d['hazard'] = np.where(d.status == FLOOD, 'River flood', np.where(d.status == FLASH, 'Flash flood', np.where(d.status == DRY, 'Drought',
+              np.where((d.dsig > 0) & fsign, np.char.add('Drought and ', np.char.lower(fsl.astype(str))), np.where(d.dsig > 0, 'Drought signs', np.where(fsign, fsl, ''))))))
+fl = d.status == FLOOD; ff = d.status == FLASH
 # people in need: flood = people in the modelled 1-in-10-year river flood zone (JRC); drought = whole district.
 # Where the district is in the zone only because of 2023 flood water, the 2023 figure is used.
 fz_pop = np.where(d.rp10_pct >= PRONE, d.pop_rp10, d.fpop); fz_wra = np.where(d.rp10_pct >= PRONE, d.wra_rp10, d.fwra)
-d['wra_at_risk'] = np.where(fl, fz_wra, np.where(d.status == DRY, d.wra, 0))
-d['plan_pop'] = np.where(fl, fz_pop, np.where(d.status == DRY, d['pop'], 0))
+# flash: people in the modelled togga zone, else in 2023 flood water
+fx_pop = np.where(d.flash_pct >= PRONE, d.pop_flash, d.fpop); fx_wra = np.where(d.flash_pct >= PRONE, d.wra_flash, d.fwra)
+d['wra_at_risk'] = np.where(fl, fz_wra, np.where(ff, fx_wra, np.where(d.status == DRY, d.wra, 0)))
+d['plan_pop'] = np.where(fl, fz_pop, np.where(ff, fx_pop, np.where(d.status == DRY, d['pop'], 0)))
 d['births_3m'] = d.plan_pop * CBR / 1000 / 4
 d['pilot'] = d.index.isin(list(PILOTS))
 
@@ -312,7 +334,8 @@ d['stage'] = QUIET
 d.loc[d.status == WATCH, 'stage'] = READY
 d.loc[(d.status == FLOOD) & ~present & ~coming, 'stage'] = FOLLOW
 d.loc[((d.status == FLOOD) & coming & ~present) | (d.status == DRY) | (dw_live & (d.dw_river == 'Prepare')), 'stage'] = PREPOS
-d.loc[((d.status == FLOOD) & present) | ((d.status == DRY) & sig.d_move), 'stage'] = ACT_NOW
+d.loc[(d.status == FLASH) & ~(sig.f_sat & sig.f_move), 'stage'] = PREPOS            # Daad Watch flash-flood alert, no water or arrivals yet
+d.loc[((d.status == FLOOD) & present) | ((d.status == FLASH) & sig.f_sat & sig.f_move) | ((d.status == DRY) & sig.d_move), 'stage'] = ACT_NOW
 stg = d.stage.isin([ACT_NOW, PREPOS, FOLLOW])
 d['plan_pop'] = np.where(stg, d.plan_pop, 0)
 d['births_3m'] = d.plan_pop * CBR / 1000 / 4
@@ -386,7 +409,9 @@ LAYERS = {
                labels=['very dry', 'dry', '', 'normal', '', 'wet', 'very wet']),
   'vci': dict(name='Vegetation', title=f'Vegetation condition, last 30 days to {ndvi_last + pd.Timedelta(days=9):%-d %b} (VCI)', bins=[20, 35, 50],
               cols=['#ae4300', '#fb904d', '#fdcfb3', NONE_C], labels=['severe stress', 'stress', 'below average', 'normal or better']),
-  'hz': dict(name='Flood zone', title='People in the modelled 1-in-10-year river flood zone (JRC GloFAS), % of district', bins=[1, 5, 20, 50],
+  'hz': dict(name='Flood zone', title='People in the modelled 1-in-10-year Juba and Shabelle flood zone (JRC GloFAS), % of district', bins=[1, 5, 20, 50],
+             cols=[NONE_C, '#e3edfc', '#bdd4f9', '#649bf2', '#184ea5'], labels=['under 1%', '1-5%', '5-20%', '20-50%', '50%+']),
+  'fz': dict(name='Flash zone', title='People in modelled seasonal riverbed (togga) flooding outside the Juba and Shabelle, 1-in-10-year (JRC GloFAS), % of district', bins=[1, 5, 20, 50],
              cols=[NONE_C, '#e3edfc', '#bdd4f9', '#649bf2', '#184ea5'], labels=['under 1%', '1-5%', '5-20%', '20-50%', '50%+']),
   'floodscan_rp': dict(name='Flood water', title=f'Most unusual flood water seen by satellite since {s0:%-d %b} (return period)', bins=[1.5, 3, 5, 10],
                        cols=[NONE_C, '#bdd4f9', '#649bf2', '#2171ec', '#184ea5'], labels=['normal', '1.5-3 yr', '3-5 yr', '5-10 yr', '10 yr+']),
@@ -405,6 +430,7 @@ def binc(L, x):
 d['moved'] = np.where(d.iom_tracked, d.iom_flood.fillna(0) + d.iom_drought.fillna(0) + d.iom_conflict.fillna(0), np.nan)
 d['insec'] = d.pv_events
 d['hz'] = d.rp10_pct
+d['fz'] = d.flash_pct
 
 # ---------------- 11. page data ----------------
 k = lambda x: f'{x/1e6:.1f} million' if x >= 1e6 else f'{float(f"{x:.2g}"):,.0f}'
@@ -424,7 +450,7 @@ for pc, x in d.iterrows():
                      mf=int(np.nan_to_num(x.iom_flood)) if x.iom_tracked else None, md=int(np.nan_to_num(x.iom_drought)) if x.iom_tracked else None, mc=int(np.nan_to_num(x.iom_conflict)) if x.iom_tracked else None,
                      surge=bool(x.surge), fl=int(x.fat_lastm), fu=int(x.fat_usual),
                      riv=x.river, up=None if not x.river else round(up[x.river], 1), dwc=x.dw_cover, dwr=x.dw_river, dwf=x.dw_flash,
-                     fp=round(x.footprint_pct, 1), h10=round(x.rp10_pct, 1), h100=round(x.rp100_pct, 1), p100=int(x.pop_rp100) if x.status == FLOOD else None, srh=int(x.srh_near_flood), wra=int(round(x.wra)), w=int(round(x.wra_at_risk)),
+                     fp=round(x.footprint_pct, 1), h10=round(x.rp10_pct, 1), fzp=round(x.flash_pct, 1), fzn=bool(x.flash_zone), h100=round(x.rp100_pct, 1), p100=int(x.pop_rp100) if x.status == FLOOD else None, srh=int(x.srh_near_flood), wra=int(round(x.wra)), w=int(round(x.wra_at_risk)),
                      ev=int(x.pv_events), fat=int(x.pv_fatal), evp=int(x.pv_prev), acc=bool(x.access), past=PAST.get(pc, []), l3=nz(round(x.last3_pct)),
                      hz=x.hazard, ds=int(x.dsig), ipc=nz(None if x.ipc != x.ipc else int(x.ipc)), ipci=nz(None if x.ipc_idp != x.ipc_idp else int(x.ipc_idp)), pp=int(round(x.plan_pop)), b3=int(round(x.births_3m)), comp=int(round(x.comp_3m)), wr=int(round(x.wra_at_risk)),
                      col={key: (SCOL.get(x.stage, NONE_C) if key == 'stage' else binc(L, None if key == 'moved' and not x.iom_tracked else x[key])) for key, L in LAYERS.items()}))
@@ -507,9 +533,9 @@ SOURCES = [
   ('Violent incidents, deaths, conflict surge', f'{int(d.pv_events.sum()):,} incidents, {int(d.pv_fatal.sum()):,} deaths',
    A_(HX + 'somalia-acled-conflict-data', 'ACLED political violence by district and month (HDX)') + f', {ac_start:%b %Y} to {ac_end:%b %Y}',
    f'Events and fatalities summed over 12 complete months; the newest month is still being filled and is left out. Surge: last month\'s deaths at least {SURGE_X} times the mean of the 11 months before, and at least {SURGE_MIN}.'),
-  ('People in the flood zone (modelled)', f'{k(d.pop_rp10.sum())} people nationally (1-in-10); {k(d.pop_rp100.sum())} (1-in-100)',
+  ('People in the river flood zone (modelled)', f'{k(d.pop_rp10.sum())} people along the Juba and Shabelle (1-in-10); {k(d.pop_rp100.sum())} (1-in-100)',
    A_('https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/', 'JRC Copernicus GloFAS river flood hazard maps v2.1.2') + ' (LISFLOOD-FP, 90 m, 1-in-10 and 1-in-100 year); WorldPop 2025 constrained age-sex grids (R2025A, 100 m, rescaled to 18.6 million); OCHA COD-AB districts',
-   f'People and women 15-49 in cells with any modelled water depth, summed by district (hazard_exposure.py). A district is in the flood zone when at least {PRONE}% of its people are in the 1-in-10-year zone, or were inside 2023 flood water. River floods only: flash floods in towns and dry riverbeds (toggas) are not modelled.'),
+   f'People and women 15-49 in cells with any modelled water depth, summed by district (hazard_exposure.py). The river zone covers the {int(d.riverine.sum())} districts that reach within 25 km of the Juba or Shabelle (Natural Earth river lines); elsewhere the JRC modelled water lies in seasonal riverbeds (toggas) and forms the flash-flood zone. A river district is in the flood zone when at least {PRONE}% of its people are in the 1-in-10-year modelled water, or were inside 2023 flood water. Outside the river zone, a district is in the flash-flood zone when at least {PRONE}% of its people are in modelled togga flooding, or were inside 2023 flood water; {int(d.flash_zone.sum())} districts are. Satellite water there is a warning sign; a flash-flood stage needs satellite water and {MOVE:,}+ flood arrivals together, or a Daad Watch flash-flood alert.'),
   ('People in 2023 flood water (check)', 'card',
    'UNOSAT VIIRS flood water 28 Nov to 2 Dec 2023 (FL20231105SOM); WorldPop 2025',
    f'People inside the 2023 flood water, summed by district: the observed check on the model. Banadir is left out (VIIRS errors on the coast).'),
