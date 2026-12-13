@@ -3,7 +3,7 @@ Sentinel-1 flood extent and (b) the low-lying floodplain (HAND ≤ 3 m) that a
 rising river reaches first.
 
 Population: WorldPop 2020 UN-adjusted 100 m grid (the production system
-swaps in the SNBS/UNFPA SDS-anchored grid — same raster interface).
+swaps in the SNBS SDS-anchored grid — same raster interface).
 IDP sites: CCCM Somalia IDP Site Master List (HDX). Health facilities: HOT
 OSM export (HDX). Percentages for vulnerability come from SDS, never counts.
 """

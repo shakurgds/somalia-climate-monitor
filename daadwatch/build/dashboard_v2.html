@@ -84,7 +84,7 @@ details summary{cursor:pointer} details>*:not(summary){margin-top:.6rem}
 <div class="wrap">
 <header>
   <h1>Daad Watch</h1>
-  <div class="sub">River flood forecast for the Juba and Shabelle, and the women and girls it reaches · UNFPA Somalia</div>
+  <div class="sub">River flood forecast for the Juba and Shabelle, and the women and girls it reaches</div>
   <div class="eyebrow" id="issued"></div>
 </header>
 
@@ -143,14 +143,14 @@ details summary{cursor:pointer} details>*:not(summary){margin-top:.6rem}
     <tr><td>Where will it be next week?</td><td>Rainfall forecast maps; no river-level forecast</td><td>15-day stage forecast with probabilities against SWALIM's own thresholds</td></tr>
     <tr><td>Where is the water now?</td><td>Season extents after events; breakage points twice a year</td><td>Every Sentinel-1 pass (~6 days), through cloud; SWALIM's extents and breakages overlaid</td></tr>
     <tr><td>Who is affected?</td><td>Not in scope</td><td>Women of reproductive age, pregnant women, expected births, IDP sites and health facilities in the forecast's path</td></tr>
-    <tr><td>When do we act?</td><td>Advisory bulletins</td><td>Probability triggers tied to UNFPA actions</td></tr>
+    <tr><td>When do we act?</td><td>Advisory bulletins</td><td>Probability triggers tied to agreed actions</td></tr>
   </tbody></table></div></details>
   <details><summary class="eyebrow">Data behind the page</summary>
   <div class="tblwrap"><table class="src" id="sources"><thead><tr><th>Source</th><th>Provider</th><th>Resolution</th><th>Latency</th><th>Used for</th><th>In this build</th></tr></thead><tbody></tbody></table></div></details>
   <details><summary class="eyebrow">Next steps to deployment</summary>
   <ul>
     <li>Pre-2021 gauge record from SWALIM (data request): the single biggest skill gain.</li>
-    <li>Replace MISP ratios with SDS 2025 district values (women 15–49, fertility, adolescent girls) and the SNBS/UNFPA SDS-anchored population grid.</li>
+    <li>Replace MISP ratios with SDS 2025 district values (women 15–49, fertility, adolescent girls) and the SNBS SDS-anchored population grid.</li>
     <li>Maternal-service attributes on the facility list (MoH master list) so the count is of BEmONC/CEmONC facilities, not all facilities.</li>
     <li>FABDEM from SWALIM's GeoNode for the height-above-river tiers; train the flood mapper on SWALIM's season extents.</li>
     <li>Calibrate the forecast bands; daily scheduled run; layers to gis.nbs.gov.so; agree trigger levels with the AA working group and the GBV and RH teams.</li>
@@ -269,7 +269,7 @@ function towns(){
   const rows=t.sites.filter(x=>x.h!=null).sort((a,b)=>((b.d23?1:0)-(a.d23?1:0))||(a.h-b.h)).slice(0,25);
   for(const x of rows){const tr=document.createElement('tr');tr.innerHTML=`<td>${x.n}</td><td class="mono">${fmt(x.ind)}</td><td class="mono">${fmt((x.ind||0)*R.wra)}</td><td class="mono">${fmt((x.ind||0)*R.pregnant)}</td><td class="mono">${x.h} m ${x.h<=5?'<span class="pill moderate">floods first</span>':x.h<=8?'<span class="pill high">at bankfull</span>':''}</td><td>${x.d23?'<span class="pill moderate">yes</span>':'no'}</td><td>${x.g24?'<span class="pill moderate">yes</span>':'no'}</td>`;tb.appendChild(tr)}
   if(!rows.length) tb.innerHTML='<tr><td colspan="7" class="note">No IDP sites in this frame.</td></tr>';
-  $('#rationote').textContent=`Counts: population grid (WorldPop 2020, to be replaced by the SDS-anchored grid), CCCM IDP master list Q4 2024, OSM health facilities. Women and girls: UNFPA MISP planning ratios (women 15–49 ${Math.round(R.wra*100)} %, pregnant ${Math.round(R.pregnant*100)} %, ${Math.round(R.complications*100)} % of births with complications, adolescent girls ${Math.round(R.adolescent_girls*100)} %), to be replaced by SDS 2025 district values. "Height above river" from the DEM; the 8 m tier matched 82 % of SWALIM's Deyr 2023 footprint and the 10 m tier 99 %.`;
+  $('#rationote').textContent=`Counts: population grid (WorldPop 2020, to be replaced by the SDS-anchored grid), CCCM IDP master list Q4 2024, OSM health facilities. Women and girls: MISP planning ratios (women 15–49 ${Math.round(R.wra*100)} %, pregnant ${Math.round(R.pregnant*100)} %, ${Math.round(R.complications*100)} % of births with complications, adolescent girls ${Math.round(R.adolescent_girls*100)} %), to be replaced by SDS 2025 district values. "Height above river" from the DEM; the 8 m tier matched 82 % of SWALIM's Deyr 2023 footprint and the 10 m tier 99 %.`;
 }
 
 /* ---------- actions ---------- */

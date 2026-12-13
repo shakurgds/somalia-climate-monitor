@@ -13,7 +13,7 @@ AR = json.load(open(ROOT / "data/swalim_archive.json"))["stations"]; VAL = json.
 SW = json.load(open(ROOT / "data/swalim_levels.json")); ADM = json.load(open(ROOT / "data/som_adm2.json"))
 RAIN_SRC = sorted({pt.get("history_source", "ERA5 (Open-Meteo archive)") for pts in json.load(open(ROOT / "data/rain.json"))["rivers"].values() for pt in pts})
 RATIO = dict(wra=0.24, pregnant=0.04, births_30d=0.04 / 12, complications=0.15, adolescent_girls=0.11,
-             source="UNFPA MISP calculator planning ratios applied to WorldPop 2020; to be replaced by SDS 2025 district values")
+             source="MISP calculator planning ratios applied to WorldPop 2020; to be replaced by SDS 2025 district values")
 ORDER = ["dollow", "luuq", "bardheere", "bualle", "belet_weyne", "deefow", "bulo_burti", "jowhar"]
 from daadwatch.towns import TOWNS, TRAVEL_DAYS, FLASH_TOWNS
 NAMES = {k: t["name"] for k, t in TOWNS.items()}

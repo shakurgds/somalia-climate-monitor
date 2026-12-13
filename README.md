@@ -1,6 +1,6 @@
 # Somalia climate risk tools
 
-Two tools for UNFPA Somalia, built only from open data and run by GitHub Actions. No server and no API keys.
+Two tools for climate and flood early warning in Somalia, built only from open data and run by GitHub Actions. No server and no API keys.
 
 | Tool | What it is | Updated | Page |
 |---|---|---|---|
@@ -34,9 +34,9 @@ python monitor/monitor.py              # add --offline to reuse monitor/inputs/ 
 
 Outputs: `daadwatch/out/daadwatch.html` (one self-contained page), `daadwatch/app/` (static map app), `monitor/climate-risk-monitor.html` (one self-contained page). Each HTML file opens in any browser with no login; only the map tiles and fonts need the internet.
 
-## Moving it to UNFPA hosting
+## Moving it to other hosting
 
-Both tools are static pages. To host on SharePoint or a UNFPA web server, copy the published files (`monitor/climate-risk-monitor.html`, `daadwatch/out/daadwatch.html` and the `daadwatch/app/` folder) after each run, or point the server at this repository's Pages output. The schedule can move to any machine with Python 3.11+ and a daily cron job running the commands above. `daadwatch/app/DEPLOY.md` has notes for IIS or nginx on gis.nbs.gov.so.
+Both tools are static pages. To host on SharePoint or an organisation web server, copy the published files (`monitor/climate-risk-monitor.html`, `daadwatch/out/daadwatch.html` and the `daadwatch/app/` folder) after each run, or point the server at this repository's Pages output. The schedule can move to any machine with Python 3.11+ and a daily cron job running the commands above. `daadwatch/app/DEPLOY.md` has notes for IIS or nginx on gis.nbs.gov.so.
 
 ## Data hosts the runs need
 
@@ -49,4 +49,4 @@ Open-Meteo's free quota is counted per IP address. GitHub's runners share addres
 - Monitor rules, thresholds and changes by version: `monitor/CHANGES.md` and the top of `monitor/monitor.py`.
 - Daad Watch model, skill scores and limits: `daadwatch/README.md`; the reviews that shaped v2 are in `daadwatch/out/review_*.md`.
 - Daad Watch issues forecasts, not warnings. FAO SWALIM issues the official flood warnings for Somalia.
-- The names and boundaries on these maps do not imply any UNFPA position on legal status or borders.
+- The names and boundaries on these maps do not imply any position on legal status or borders.

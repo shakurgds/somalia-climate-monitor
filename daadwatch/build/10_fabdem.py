@@ -1,6 +1,6 @@
 """Fetch only the FABDEM v1.2 1x1-degree tiles that cover the AOIs, straight out of
 the Bristol zip via HTTP range requests (no full 1.35 GB download).
-FABDEM: Hawker et al. 2022, CC BY-NC-SA 4.0 (non-commercial use, UNFPA)."""
+FABDEM: Hawker et al. 2022, CC BY-NC-SA 4.0 (non-commercial use)."""
 import io, zipfile, pathlib, requests
 ROOT = pathlib.Path(__file__).resolve().parents[1]; D = ROOT / "data/fabdem"; D.mkdir(parents=True, exist_ok=True)
 import sys; sys.path.insert(0, str(ROOT / "src"))

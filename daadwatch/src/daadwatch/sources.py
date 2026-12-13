@@ -83,7 +83,7 @@ SOURCES = [
          kind="labelled chips", variable="hand-labelled flood masks", resolution="10 m",
          latency="static", access="open", role="sar_unet pre-training; TerraMind fine-tune"),
     # ---- Exposure layers ----------------------------------------------------
-    dict(id="pop_grid", name="SNBS/UNFPA modelled population grid (SDS-anchored) + WorldPop", provider="SNBS / UNFPA P&D",
+    dict(id="pop_grid", name="SNBS modelled population grid (SDS-anchored) + WorldPop", provider="SNBS",
          kind="population", variable="people per 100 m cell", resolution="100 m", latency="annual",
          access="internal", role="exposure counts"),
     dict(id="sds", name="SDS 2025 household indicators", provider="SNBS", kind="survey",
@@ -92,7 +92,7 @@ SOURCES = [
     dict(id="dtm_cccm", name="IOM DTM + CCCM IDP site master list", provider="IOM / CCCM Cluster",
          kind="sites", variable="IDP sites, households", resolution="point", latency="quarterly",
          access="DTM / CCCM", role="exposed IDP sites"),
-    dict(id="hfs", name="Health facilities (MoH master list, UNFPA-supported)", provider="MoH / WHO / UNFPA",
+    dict(id="hfs", name="Health facilities (MoH master list)", provider="MoH / WHO",
          kind="facilities", variable="HF type, services", resolution="point", latency="static",
          access="internal", role="exposed facilities, access cut-off"),
     dict(id="osm_roads", name="OSM roads & HOT buildings", provider="OSM / HOT", kind="vector",

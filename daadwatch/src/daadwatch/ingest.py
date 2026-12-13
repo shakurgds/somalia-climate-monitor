@@ -8,7 +8,7 @@ import requests
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
-UA = {"User-Agent": "daadwatch/0.1 (UNFPA Somalia P&D; flood early warning research)"}
+UA = {"User-Agent": "daadwatch/0.1 (flood early warning research)"}
 
 
 def _get(url, params=None, tries=5, timeout=60):

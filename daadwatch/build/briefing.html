@@ -93,7 +93,7 @@ p{max-width:68ch}
 .sit{font-size:1rem;max-width:68ch}
 </style>
 <div class="wrap">
-<header><h1>Daad Watch</h1><div class="sub"><i>daad</i> = flood · River flood forecast for the Juba and Shabelle, and the women and girls it reaches · UNFPA Somalia, built on FAO SWALIM data</div><div class="eyebrow" id="issued"></div></header>
+<header><h1>Daad Watch</h1><div class="sub"><i>daad</i> = flood · River flood forecast for the Juba and Shabelle, and the women and girls it reaches · built on FAO SWALIM data</div><div class="eyebrow" id="issued"></div></header>
 <nav class="picker" id="picker" aria-label="Choose a town"></nav>
 <section><div class="eyebrow">Today</div><p class="sit" id="sit"></p><div class="tiles" id="tiles"></div></section>
 <section><h2 id="fctitle"></h2><div class="panel"><div id="fan"></div><div class="legend"><span style="--c:var(--fg)">observed (SWALIM)</span><span style="--c:var(--fan)">forecast median and 80 % band (calibrated)</span><span style="--c:var(--warn)">moderate</span><span style="--c:var(--crit)">high · bankfull (gauge cap)</span></div><p class="note" id="cross"></p><div id="exceed"></div></div>
@@ -145,7 +145,7 @@ function townView(){const t=D.towns[TOWN],R=D.ratio,[w,s0,e,n]=t.bbox,px=lo=>(lo
  for(const si of t.sites)o+=`<circle cx="${px(si.lon)}" cy="${py(si.lat)}" r="${si.ind?Math.min(1.1,.35+Math.sqrt(si.ind)/120):.4}" fill="${si.radar?'#d9401a':si.first?'#c9850a':(si.deyr2023||si.gu2024||si.prone)?'#111':'#777'}" fill-opacity=".9" stroke="#fff" stroke-width=".25" vector-effect="non-scaling-stroke"><title>${si.n}: ${fmt(si.ind)} people</title></circle>`;
  $('#inset').innerHTML=o+'</svg>';
  $('#townstats').innerHTML=`<h3>${t.name}</h3>`+DW.impact(t,R); $('#sites tbody').innerHTML=DW.sitesRows(t,R,25);
- $('#rationote').textContent=`Counts marked GRID are WorldPop 2020 cells; RATIO figures apply UNFPA's MISP planning ratios (women 15–49 ${Math.round(R.wra*100)} %, pregnant ${Math.round(R.pregnant*100)} %, ${Math.round(R.complications*100)} % of births complicated, adolescent girls ${Math.round(R.adolescent_girls*100)} %) and are rounded to two figures; replace with SDS 2025 district values when available. IDP sites: CCCM master list Q4 2024. Facilities: OSM (unnamed nodes in one compound counted once).`}
+ $('#rationote').textContent=`Counts marked GRID are WorldPop 2020 cells; RATIO figures apply MISP planning ratios (women 15–49 ${Math.round(R.wra*100)} %, pregnant ${Math.round(R.pregnant*100)} %, ${Math.round(R.complications*100)} % of births complicated, adolescent girls ${Math.round(R.adolescent_girls*100)} %) and are rounded to two figures; replace with SDS 2025 district values when available. IDP sites: CCCM master list Q4 2024. Facilities: OSM (unnamed nodes in one compound counted once).`}
 function actView(){const s=by[SEL].model?by[SEL]:by.belet_weyne,t=D.towns[TOWN];$('#actions').innerHTML=`<p class="note">Read for ${s.name} / ${t.name} from today's forecast (run ${D.run_id}).</p>`+DW.triggers(s,t,D.ratio)+`<details><summary class="eyebrow">Bulletin text</summary><pre class="note" style="white-space:pre-wrap">${DW.bulletin(D,s,t)}</pre></details>`}
 $('#season').innerHTML=DW.season(D.season,D.towns,D.ratio); $('#flash').innerHTML=DW.flash(D.flash,D.ratio);
 $('#skill').innerHTML=DW.skillTable(D.stations); $('#valid').innerHTML=DW.validation(D.validation);
