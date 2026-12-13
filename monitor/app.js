@@ -115,7 +115,7 @@ dlb.addEventListener('click', () => {
   const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
   const keys = Object.keys(PC);
   const csv = [['PCODE', ...keys.map(k => PC[k])].map(q).join(','), ...D.pk.map(r => [r.PCODE, ...keys.map(k => r[k] == null ? 'not tracked' : r[k])].map(q).join(','))].join('\n');
-  const blob = new Blob([csv], {type: 'text/csv'}), fn = 'unfpa_somalia_aa_package.csv';
+  const blob = new Blob([csv], {type: 'text/csv'}), fn = 'somalia_aa_package.csv';
   if (dlns) { dlns.save({filename: fn, data: blob}).catch(() => {}); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; document.body.appendChild(a); a.click(); a.remove();
 });

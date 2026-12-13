@@ -16,12 +16,12 @@ Abdishakur (13 Dec): the flood zone was wrong; floods here are riverine. Hobyo a
 Same page link as v8: https://claude.ai/artifact/WrkpHeRRoPHd3yDTo7pEPE . v8 files stay in combined_v8/. Thresholds and the monthly inputs are unchanged. The flood zone is now modelled (below), so four districts move from Readiness to Act now: 9 Act now, 11 Readiness, 3 Follow-up.
 
 ## Why
-Abdishakur (11 Dec): the kit and dignity kit figures rest on our own planning ratios, not UNFPA data, and invite questions; drought was not visible.
+Abdishakur (11 Dec): the kit and dignity kit figures rest on our own planning ratios, not agency data, and invite questions; drought was not visible.
 
 ## People in need instead of supply quantities
 - Removed: Block 1 RH kit sets, clean delivery kits (1.2 per birth, our assumption), dignity kits (IOM arrivals x WorldPop share of women 15-49, our assumption).
 - Shown instead, per Act now / Pre-position / Follow-up district: people in the affected area, women 15-49 there (WorldPop age-sex), births in the next 3 months (crude birth rate 42, UN WPP 2024) and complicated births (15%, MISP).
-- The page says supply quantities can be added once the RH and humanitarian teams confirm UNFPA stock, standards and facility lists.
+- The page says supply quantities can be added once the RH and humanitarian teams confirm stock, standards and facility lists.
 - aa_package.csv and status.csv lose kit_sets, cdk and dignity.
 
 ## Drought made visible

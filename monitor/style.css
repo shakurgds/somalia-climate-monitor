@@ -1,7 +1,7 @@
 /* VOICE: a field bulletin for decision-makers; calm, exact, no decoration
    IDEA: an operational situation map with its action list beside it
    PICTURE: the district map, coloured by action stage, hatched where access is hard
-   COLOUR and TYPE: UNFPA Somalia system: orange ramp, black, white, off-white; blue only as the one accent; Atkinson Hyperlegible Next
+   COLOUR and TYPE: house system: orange ramp, black, white, off-white; blue only as the one accent; Atkinson Hyperlegible Next
    LAYOUT: headline and stage counts, then map and card, then the package table, the check list, and folded detail */
 :root{color-scheme:light dark;--orange:#f96000;--orange-dark:#ae4300;--orange-pastel:#fb904d;--orange-light:#fdcfb3;
 --bg:light-dark(#ffffff,#131619);--ink:light-dark(#131619,#f1f2f5);--ash:light-dark(#686a6c,#a9adb3);--silver:light-dark(#d9dbe1,#363b42);

@@ -1,11 +1,11 @@
 """Somalia climate risk monitor, v9: people in need instead of kit quantities (no own planning ratios), and drought made visible
 (drought signs layer, hazard shown beside each stage, IPC food security phase as context). Rules and thresholds as v8.
-v8: v7 streamlined. Same rules; the page leads with the action stage and the package, in the UNFPA Somalia brand.
+v8: v7 streamlined. Same rules; the page leads with the action stage and the package, in the house style.
 v7: insecurity (ACLED) and past reported flood impacts (GDACS, from the JRC Global Reporting Tool).
 v6: from status to action. Each district gets an anticipatory-action stage
-(Readiness, Pre-position, Act now, Follow-up) with a pre-agreed UNFPA package sized from its population, and the
+(Readiness, Pre-position, Act now, Follow-up) with a pre-agreed package sized from its population, and the
 districts at Pre-position or Act now form one package table ready for a CERF or pooled-fund request.
-Built on v5 (rain, vegetation, flood water, displacement, Daad Watch trigger). Ideas taken from UNFPA anticipatory
+Built on v5 (rain, vegetation, flood water, displacement, Daad Watch trigger). Ideas taken from anticipatory
 action in Bangladesh (2020), Nepal (2022) and the Philippines, and population-on-hazard work in Latin America (2024).
 Rerun:  python monitor/daadwatch_bundle.py <Daad Watch page or latest.json>   (optional, refreshes inputs/daadwatch.json)
         python monitor/monitor.py
@@ -326,8 +326,8 @@ d['plan_pop'] = np.where(fl, fz_pop, np.where(ff, fx_pop, np.where(d.status == D
 d['births_3m'] = d.plan_pop * CBR / 1000 / 4
 d['pilot'] = d.index.isin(list(PILOTS))
 
-# ---------------- 7b. anticipatory-action stage and the UNFPA package ----------------
-# Two-stage logic as in UNFPA's Philippines and Nepal programmes: get ready on a forecast, move supplies before the
+# ---------------- 7b. anticipatory-action stage and the package ----------------
+# Two-stage logic as in anticipatory-action pilots in the Philippines and Nepal: get ready on a forecast, move supplies before the
 # peak, act when water or displaced people are there. Follow-up covers flood districts where every signal has passed.
 ACT_NOW, PREPOS, READY, FOLLOW, QUIET = 'Act now', 'Pre-position', 'Readiness', 'Follow-up', ''
 STAGES = [ACT_NOW, PREPOS, READY, FOLLOW]
@@ -344,7 +344,7 @@ d['plan_pop'] = np.where(stg, d.plan_pop, 0)
 d['births_3m'] = d.plan_pop * CBR / 1000 / 4
 d['wra_at_risk'] = np.where(stg, d.wra_at_risk, 0)
 d['comp_3m'] = d.births_3m * COMPLICATED
-# Supply quantities (RH kits, clean delivery kits, dignity kits) are left to the RH and humanitarian teams: they need UNFPA stock, standards and facility lists.
+# Supply quantities (RH kits, clean delivery kits, dignity kits) are left to the RH and humanitarian teams: they need stock, standards and facility lists.
 for pc in d.index[d.stage == FOLLOW]:
     d.loc[pc, 'reason'] = ('In the flood zone; the season was wet (SPI-3 ' + f'{d.loc[pc, "spi3"]:+.1f}), but rain since '
                            + f'{pd.Timestamp(recent_d[0]):%-d %b} is {d.loc[pc, "last3_pct"]:.0f}% of normal and no flood water or flood arrivals are seen now.')
@@ -403,11 +403,11 @@ def lab(pc, p_):
 labels_svg = ''.join(lab(pc, p_)
                      for pc in d.index[d.stage.isin([ACT_NOW, PREPOS])][:8] if pc in G.index for p_ in [G.loc[pc].geometry.representative_point()])
 
-# ---------------- 10. palettes (UNFPA Somalia design system: orange ramp, blue the one accent) ----------------
+# ---------------- 10. palettes (house design system: orange ramp, blue the one accent) ----------------
 SCOL = {ACT_NOW: '#ae4300', PREPOS: '#f96000', READY: '#fdcfb3', FOLLOW: '#bdd4f9'}
 NONE_C, NODATA = 'var(--none)', 'var(--nodata)'
 LAYERS = {
-  'stage': dict(name='Action', title='What UNFPA should do now. Hatched: hard to reach. Select a district.', bins=None),
+  'stage': dict(name='Action', title='What to do now. Hatched: hard to reach. Select a district.', bins=None),
   'spi3': dict(name='Rain', title='Rain, last 3 months, against 1991-2020 (SPI-3)', bins=[-1.5, -1, -0.5, 0.5, 1, 1.5],
                cols=['#ae4300', '#fb904d', '#fdcfb3', NONE_C, '#bdd4f9', '#649bf2', '#184ea5'],
                labels=['very dry', 'dry', '', 'normal', '', 'wet', 'very wet']),
@@ -482,7 +482,7 @@ rain_s = (f'{season} rain so far is {nat:.0f}% of normal, but it came early: rai
           if nat >= 100 and nat3 < 80 else f'{season} rain so far is {nat:.0f}% of normal; since {since} it is {nat3:.0f}%' + (' (preliminary)' if prelim else '') + '. ')
 act_h = act[act.hnrp]
 nw = lambda n: ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] if n < 10 else str(n)
-lede = ((f'{names(act)} need UNFPA services now, with about {k(act.births_3m.sum())} births in the next 3 months. '
+lede = ((f'{names(act)} need action now, with about {k(act.births_3m.sum())} births in the next 3 months. '
          + (f'{nw(len(act_h))} {"is an" if len(act_h) == 1 else "are"} HNRP 2026 priority district{"" if len(act_h) == 1 else "s"} ({names(act_h, 4)})' if len(act_h) else 'None is an HNRP 2026 priority district')
          + (f'; {len(acc_a)} {"is" if len(acc_a) == 1 else "are"} hard to reach. ' if len(acc_a) else '. ') if len(act) else 'No district needs action now. ')
         + (f'{SC(READY)} more show warning signs.' if SC(READY) else ''))
@@ -549,8 +549,8 @@ SOURCES = [
   ('Births, next 3 months', f'Belet Weyne {int(bl.births_3m):,}' if bl is not None else '',
    f'Crude birth rate {CBR} per 1,000 a year: UN World Population Prospects 2024, Somalia, 2024 (42.4)',
    f'People in the affected area x {CBR} / 1,000 / 4. Affected area: flood, people in the modelled 1-in-10-year flood zone (2023 flood water where only that puts the district in the zone); drought, the whole district.'),
-  ('Complicated births', '15% of births', 'MISP for sexual and reproductive health in crises (UNFPA, IAWG)', 'Births x 0.15: births likely to need emergency obstetric care.'),
-  ('Supply quantities', 'not shown', 'To come from the UNFPA RH and humanitarian teams',
+  ('Complicated births', '15% of births', 'MISP for sexual and reproductive health in crises (IAWG)', 'Births x 0.15: births likely to need emergency obstetric care.'),
+  ('Supply quantities', 'not shown', 'To come from the RH and humanitarian teams',
    'RH kits, clean delivery kits and dignity kits are not estimated here. The tool can add them from these figures (IAWG MISP calculator) once the teams confirm stock, standards and the facility list.'),
   ('Drought signs', f'{len(dsx)} districts', 'Rain (SPI-6), vegetation (VCI) and IOM drought arrivals, as above',
    f'Count of three signs: SPI-6 at or below {DRY_SPI}, VCI under {VCI_LOW}, {MOVE:,}+ drought arrivals in 8 weeks. Drought status needs the first two together.'),
@@ -576,7 +576,7 @@ ax.legend(handles=[mp.Patch(color=SCOL[s_], label=f'{s_} ({SC(s_)})') for s_ in 
           ([mp.Patch(facecolor='white', edgecolor='#131619', hatch='////', label=f'Hard to reach ({len(hp)})')] if len(hp) else []),
           loc='upper left', bbox_to_anchor=(0, .8), frameon=False, fontsize=8)
 ax.set_title(title, fontsize=10, loc='left'); ax.set_axis_off()
-fig.text(0.02, 0.01, f'Source: UNFPA Somalia climate risk monitor, data to {dd(dek_end(last))} {last.year}; OCHA COD-AB districts.\nThe names and boundaries on this map do not imply any UNFPA position on legal status or borders.', fontsize=6, color='#686a6c'); plt.tight_layout(); plt.savefig(OUT / 'map.png', bbox_inches='tight'); plt.close()
+fig.text(0.02, 0.01, f'Source: Somalia climate risk monitor, data to {dd(dek_end(last))} {last.year}; OCHA COD-AB districts.\nThe names and boundaries on this map do not imply any position on legal status or borders.', fontsize=6, color='#686a6c'); plt.tight_layout(); plt.savefig(OUT / 'map.png', bbox_inches='tight'); plt.close()
 
 # ---------------- 14. page ----------------
 R_ = {'CSS': (OUT / 'style.css').read_text(), 'JS': (OUT / 'app.js').read_text(), 'DATAL': html.escape(datal), 'TITLE': html.escape(title),
