@@ -1,6 +1,6 @@
 # Somalia climate risk tools
 
-Two tools for UNFPA Somalia, built only from open data and run by GitHub Actions. No Claude, no server, no API keys.
+Two tools for UNFPA Somalia, built only from open data and run by GitHub Actions. No server and no API keys.
 
 | Tool | What it is | Updated | Page |
 |---|---|---|---|
