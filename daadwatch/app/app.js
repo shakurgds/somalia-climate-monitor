@@ -40,7 +40,7 @@ function init() {
     const gj = (g, style, tip) => g ? L.geoJSON(g, { style }).bindTooltip(tip) : L.layerGroup();
     overlays[k] = {
       tiers: L.imageOverlay(`data/tiers_${k}.png`, b, { opacity: .8 }),
-      flood: L.geoJSON(t.flood, { style: { color: '#d9401a', weight: 1, fillColor: '#d9401a', fillOpacity: .75 } }).bindTooltip(`Open water not present in the dry season, radar ${fd(t.scene.scene_time.slice(0, 10))}`),
+      flood: L.geoJSON(t.flood, { style: { color: '#d9401a', weight: 1, fillColor: '#d9401a', fillOpacity: .75 } }).bindTooltip(`Open water not present in the dry season, radar ${(t.scene.scene_time ? fd(t.scene.scene_time.slice(0, 10)) : "not available")}`),
       deyr2023: gj(t.geoms.deyr2023, { color: '#8a6d3b', weight: 1.5, dashArray: '6 4', fill: false }, 'SWALIM Deyr 2023 flood footprint'),
       gu2024: gj(t.geoms.gu2024, { color: '#b07c2a', weight: 1.2, dashArray: '2 3', fill: false }, 'SWALIM Gu 2024 flood footprint'),
       prone: gj(t.geoms.prone, { color: '#9a8a6a', weight: .8, fill: false }, 'Flooded at least once 2013–2023 (SWALIM)'),
