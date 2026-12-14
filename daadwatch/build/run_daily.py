@@ -10,10 +10,15 @@ STEPS = [("fabdem", "build/10_fabdem.py"), ("flash", "build/12_flash.py"),
          ("swalim_geonode", "build/08_swalim_geonode.py"), ("stage_model", "build/07_stage_model.py"), ("sar", "build/02b_sar.py"),
          ("exposure", "build/03_exposure.py"), ("season", "build/11_season.py"),
          ("app_data", "build/09_app_data.py"), ("dashboard", "build/04_dashboard.py")]
+LIMIT = {"sar": 900, "flash": 900}   # seconds; others 1800
 log = {"started": dt.datetime.now(dt.timezone.utc).isoformat(), "steps": {}}
 for name, script in STEPS:
     t0 = time.time()
-    r = subprocess.run([sys.executable, script], cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, "PYTHONPATH": "src"})
+    try:
+        r = subprocess.run([sys.executable, script], cwd=ROOT, capture_output=True, text=True, env={**__import__("os").environ, "PYTHONPATH": "src"}, timeout=LIMIT.get(name, 1800))
+    except subprocess.TimeoutExpired as ex:   # a stuck source must not hold the whole build; files written so far are kept
+        out = lambda b: b.decode(errors="replace") if isinstance(b, bytes) else (b or "")
+        r = subprocess.CompletedProcess(script, 1, out(ex.stdout), out(ex.stderr) + f"\nstopped after {LIMIT.get(name, 1800)} s")
     ok = r.returncode == 0
     log["steps"][name] = dict(ok=ok, seconds=round(time.time() - t0), tail=(r.stdout + r.stderr)[-1500:])
     print(f"{'OK ' if ok else 'FAIL'} {name:15s} {round(time.time()-t0)}s", flush=True)
