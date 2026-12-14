@@ -36,6 +36,7 @@ print("SWALIM", {k: v["observed"] for k, v in snap["stations"].items()})
 out = {"generated": dt.datetime.now(dt.timezone.utc).isoformat(), "stations": {}}
 prev = json.load(open(DATA / "glofas.json"))["stations"] if (DATA / "glofas.json").exists() else {}
 HIST = DATA / "history"; HIST.mkdir(exist_ok=True)
+SEED = DATA.parent / "seed" / "history"   # committed once from a laptop by build/seed_history.py
 OVERLAP = 120   # days re-fetched each run: GloFAS consolidated lags, and the newest days are filled from seamless
 
 
@@ -49,8 +50,12 @@ def glofas_history(key, clat, clon):
     """30-year GloFAS history, kept between runs (data/history/glofas_<key>.json) so a daily run only
     fetches the last OVERLAP days. A first fetch goes in 5-year pieces, saved as they arrive, so that a
     run stopped by Open-Meteo's shared per-IP quota keeps what it got and the next run continues."""
-    f = HIST / f"glofas_{key}.json"
+    f, fs = HIST / f"glofas_{key}.json", SEED / f"glofas_{key}.json"
     h = json.loads(f.read_text()) if f.exists() else None
+    s = json.loads(fs.read_text()) if fs.exists() else None
+    full = lambda x: x and x.get("time") and x["time"][0] == START and (x.get("lat"), x.get("lon")) == (clat, clon)
+    if full(s) and not (full(h) and (h.get("done_to") or "") >= s["done_to"]):
+        h = s   # the seed covers more than the cache
     if h is None and key in prev and prev[key].get("history", {}).get("time", [None])[0] == START:
         h = dict(lat=clat, lon=clon, time=prev[key]["history"]["time"], q=prev[key]["history"]["q"], done_to=prev[key]["history"]["time"][-1])
     today = dt.date.today()
@@ -75,6 +80,8 @@ for key, st in STATIONS.items():
         m, clat, clon = prev[key]["cell_mean_q"], prev[key]["cell_lat"], prev[key]["cell_lon"]   # river cell cached
     elif (HIST / f"cell_{key}.json").exists():
         m, clat, clon = json.loads((HIST / f"cell_{key}.json").read_text())
+    elif (SEED / f"cell_{key}.json").exists():
+        m, clat, clon = json.loads((SEED / f"cell_{key}.json").read_text())
     else:
         m, clat, clon = snap_to_river(st["lat"], st["lon"])
         (HIST / f"cell_{key}.json").write_text(json.dumps([m, clat, clon]))
@@ -98,6 +105,11 @@ rain = {"generated": out["generated"], "rivers": {}}
 for river, pts in UPSTREAM.items():
     old = {p["label"]: p for p in prev_rain.get(river, [])}
     have = all(lbl in old and old[lbl]["era5"]["time"] and old[lbl]["era5"]["time"][0] == START for *_, lbl in pts)
+    fs = SEED / f"rain_{river}.json"
+    if not have and fs.exists():   # no full history in the cache: start from the committed seed
+        s = json.loads(fs.read_text())
+        if all(lbl in s and s[lbl]["time"] and s[lbl]["time"][0] == START for *_, lbl in pts):
+            old = {lbl: dict(era5=s[lbl], history_source=s.get("_source")) for *_, lbl in pts}; have = True
     start = START
     if have:
         last = min(old[lbl]["era5"]["time"][-1] for *_, lbl in pts)
