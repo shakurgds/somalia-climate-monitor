@@ -1,7 +1,67 @@
 {
  "generated": "2026-12-14",
- "run_id": "20261214T0917Z",
+ "run_id": "20261214T1032Z",
  "districts": {
+  "SO2001": {
+   "kind": "river",
+   "river": null,
+   "basis": "forecast",
+   "town": "Belet Weyne"
+  },
+  "SO2002": {
+   "kind": "river",
+   "river": null,
+   "basis": "forecast",
+   "town": "Bulo Burti"
+  },
+  "SO2003": {
+   "kind": "river",
+   "river": null,
+   "basis": "forecast",
+   "town": "Jalalaqsi"
+  },
+  "SO2101": {
+   "kind": "river",
+   "river": null,
+   "basis": "forecast",
+   "town": "Jowhar"
+  },
+  "SO2103": {
+   "kind": "river",
+   "river": null,
+   "basis": "forecast",
+   "town": "Balcad"
+  },
+  "SO2302": {
+   "kind": "river",
+   "river": null,
+   "basis": "forecast",
+   "town": "Afgooye"
+  },
+  "SO2606": {
+   "kind": "river",
+   "river": null,
+   "basis": "observed level (monitoring only)",
+   "town": "Luuq"
+  },
+  "SO2602": {
+   "kind": "river",
+   "river": null,
+   "basis": "observed level (monitoring only)",
+   "town": "Bardheere"
+  },
+  "SO2702": {
+   "kind": "river",
+   "river": null,
+   "basis": "observed level (monitoring only)",
+   "town": "Jilib"
+  },
+  "SO2804": {
+   "kind": "river",
+   "river": null,
+   "basis": "observed level (monitoring only)",
+   "town": "Jamaame"
+  },
   "SO2401": {
    "kind": "flash",
    "town": "Baidoa",
