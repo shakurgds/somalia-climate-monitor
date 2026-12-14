@@ -34,6 +34,23 @@ python monitor/monitor.py              # add --offline to reuse monitor/inputs/ 
 
 Outputs: `daadwatch/out/daadwatch.html` (one self-contained page), `daadwatch/app/` (static map app), `monitor/climate-risk-monitor.html` (one self-contained page). Each HTML file opens in any browser with no login; only the map tiles and fonts need the internet.
 
+## Seeding the river-flow history (once)
+
+Daad Watch needs 30 years of GloFAS river flow and upstream rainfall. GitHub's shared runners are refused by Open-Meteo's per-address limit on that large first download, so it is done once from an ordinary computer and committed to `daadwatch/seed/history/`. The daily build reads the seed and then fetches only the last 120 days.
+
+```
+git clone https://github.com/shakurgds/somalia-climate-monitor
+cd somalia-climate-monitor/daadwatch
+pip install requests
+python build/seed_history.py
+cd ..
+git add daadwatch/seed
+git commit -m "Seed river-flow and rainfall history"
+git push
+```
+
+The script takes 10 to 30 minutes and can be run again if it stops. Then start **Build and publish** from the Actions tab, or wait for the next daily run.
+
 ## Moving it to other hosting
 
 Both tools are static pages. To host on SharePoint or an organisation web server, copy the published files (`monitor/climate-risk-monitor.html`, `daadwatch/out/daadwatch.html` and the `daadwatch/app/` folder) after each run, or point the server at this repository's Pages output. The schedule can move to any machine with Python 3.11+ and a daily cron job running the commands above. `daadwatch/app/DEPLOY.md` has notes for IIS or nginx on gis.nbs.gov.so.
