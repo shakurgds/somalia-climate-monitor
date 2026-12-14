@@ -35,7 +35,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 _TOK = None
 
 
-def _token():
+def _token(href=None):
     """SAS token for reading the RTC tiles. Fetched once per run and reused for every town; the token
     endpoint throttles shared runner addresses, so retry with pauses and say what it answered."""
     global _TOK
@@ -43,7 +43,11 @@ def _token():
     if _TOK: return _TOK
     last = None
     for i in range(6):
-        r = requests.get(SAS, timeout=60)
+        url = SAS
+        if i % 2 and href:   # every other try: the storage-account form of the same token service
+            acct, cont = href.split("//")[1].split(".")[0], href.split("//")[1].split("/")[1]
+            url = f"https://planetarycomputer.microsoft.com/api/sas/v1/token/{acct}/{cont}"
+        r = requests.get(url, timeout=60)
         try: j = r.json()
         except ValueError: j = {}
         if r.status_code == 200 and j.get("token"):
@@ -170,7 +174,7 @@ def map_flood(bbox, now_rng, ref_rng, hand_max=12.0, slope_max=6.0, min_px=30, r
     if not ref:
         raise RuntimeError("no dry-season reference scene")
     refscene = ref[0]
-    tok = _token()
+    tok = _token(scene["assets"]["vv"]["href"])
     vv_n, tr = read_band(scene["assets"]["vv"]["href"], bbox, tok, res)
     vh_n, _ = read_band(scene["assets"]["vh"]["href"], bbox, tok, res)
     vv_r, _ = read_band(refscene["assets"]["vv"]["href"], bbox, tok, res)
