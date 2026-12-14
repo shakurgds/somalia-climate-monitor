@@ -20,6 +20,7 @@ const val = {
   fz: r => `${r.fzp}% of people in modelled togga flooding`,
   dsig: r => r.ds ? `${r.ds} drought sign${r.ds > 1 ? 's' : ''}` : 'no drought sign',
   hnrp: r => r.hn ? `HNRP 2026 priority district, ${num(r.hnp)} people in need` : 'not an HNRP 2026 priority district',
+  pres: r => r.psn ? `${D.pres.name}: ${r.pst}` : `no ${D.pres.name}`,
   ipc: r => r.ipc == null ? 'not analysed' : `IPC Phase ${r.ipc} ${D.ipcl[r.ipc]}` + (r.ipci ? `, IDPs Phase ${r.ipci}` : ''),
 };
 let layer = 'stage';
@@ -52,6 +53,7 @@ function card(pc, scroll) {
     row(r.col.vci, 'Vegetation', r.vci == null ? '–' : `VCI ${r.vci}`, r.vprev == null ? '' : `${D.prev_label}: VCI ${r.vprev}${r.vprev < D.vci_low ? ', stressed' : ''}`),
     row(r.col.dsig, 'Drought signs', `${r.ds} of 3`, ''),
     row(r.hn ? '#b2182b' : D.none, 'HNRP 2026 priority', r.hn ? 'Yes' : 'No', r.hn ? `OCHA: ${num(r.hnp)} people in need, severity 4` : 'Not among OCHA\'s 21 priority districts'),
+    D.pres.on ? row(r.col.pres, D.pres.name, r.psn ? `${r.psn} service point${r.psn > 1 ? 's' : ''}` : 'none', r.psn ? `${r.pst} · as of ${D.pres.asof}` : `None recorded as of ${D.pres.asof}`) : '',
     row(r.col.ipc, 'Food security (IPC)', r.ipc == null ? 'not analysed' : `Phase ${r.ipc} ${D.ipcl[r.ipc]}`, (r.ipci ? `IDP sites: Phase ${r.ipci} ${D.ipcl[r.ipci]} · ` : '') + D.ipcp),
     row(r.col.floodscan_rp, 'Flood water from satellite', rp(r.fs), r.fs >= 1.5 ? `Peak on ${r.fsd}` : ''),
     r.riv ? row(r.up >= D.T.wet ? '#4393c3' : D.none, `Rain upstream, ${r.riv}`, `SPI ${sg(r.up)}`, 'Ethiopian highlands, last 30 days') : '',
@@ -81,7 +83,7 @@ function card(pc, scroll) {
 const PC = D.pkcols, num_k = ['plan_pop', 'wra_at_risk', 'births_3m', 'comp_3m'];
 const pt = document.getElementById('pktbl');
 pt.querySelector('thead').innerHTML = '<tr><th>District</th>' + num_k.map(k => `<th class="n">${esc(PC[k])}</th>`).join('') + '</tr>';
-pt.querySelector('tbody').innerHTML = D.pk.map(r => `<tr data-pc="${esc(r.PCODE)}" tabindex="0"><td><span class="sw" style="background:${D.stages[r.stage]}"></span><b>${esc(r.district)}</b> ${esc(r.stage)}${r.hnrp === 'Yes' ? ' · HNRP priority' : ''}${r.access ? ' · <span class="hard">hard to reach</span>' : ''}<span class="wy">${esc(r.reason)}</span></td>` +
+pt.querySelector('tbody').innerHTML = D.pk.map(r => `<tr data-pc="${esc(r.PCODE)}" tabindex="0"><td><span class="sw" style="background:${D.stages[r.stage]}"></span><b>${esc(r.district)}</b> ${esc(r.stage)}${r.hnrp === 'Yes' ? ' · HNRP priority' : ''}${D.pres.on ? (r.presence && r.presence !== 'No' ? ` · ${esc(D.pres.name)}` : ` · <span class="hard">no ${esc(D.pres.name)}</span>`) : ''}${r.access ? ' · <span class="hard">hard to reach</span>' : ''}<span class="wy">${esc(r.reason)}</span></td>` +
   num_k.map(k => `<td class="n">${r[k] == null ? 'not tracked' : full(r[k])}</td>`).join('') + '</tr>').join('');
 if (D.pk.length) pt.querySelector('tfoot').innerHTML = '<tr><td>Total</td>' + num_k.map(k => `<td class="n">${full(D.pk.reduce((a, r) => a + Number(r[k]), 0))}</td>`).join('') + '</tr>';
 // readiness list

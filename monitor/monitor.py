@@ -32,6 +32,9 @@ FS_DAYS_MIN = 2
 MOVE = 500           # IOM new arrivals in 8 weeks, flood or drought, at or above: displacement signal
 PRONE = 5            # % of district population in the flood zone: modelled 1-in-10-year flood (JRC) or 2023 flood water; river zone in the Juba-Shabelle districts, flash-flood zone elsewhere
 HNRP_FILE = IN / 'hnrp_priority_2026.csv'   # OCHA Somalia 2026 HNRP: the 21 priority districts (severity 4), PiN and people targeted, p. 'Priority Districts'
+PRES_FILE = Path(os.environ.get('PRESENCE_FILE', IN / 'presence.csv'))   # from presence_prep.py (operational presence sheet, counts by district); no file, no layer
+PRES_NAME = os.environ.get('PRESENCE_NAME', 'Programme presence')   # layer name, e.g. the agency's name in the internal copy
+PRES_ASOF = os.environ.get('PRESENCE_ASOF', 'May 2026')   # date of the presence sheet
 HAZ_FILE = IN / 'flood_hazard_exposure.csv'   # from hazard_exposure.py (JRC GloFAS hazard maps x WorldPop); rerun only for a new map release
 UP_SPI = 1.0         # upstream Ethiopian rain, last 3 dekads, SPI at or above: river rise likely
 BASE = (1991, 2020)  # WMO normal period for SPI
@@ -196,6 +199,12 @@ d['ipc_idp'] = sj.groupby('PCODE').overall_phase.max().reindex(d.index)
 IPC_FROM, IPC_TO = pd.Timestamp(IPC_DATES[0]), pd.Timestamp(IPC_DATES[1])
 hn = pd.read_csv(HNRP_FILE).set_index('PCODE')
 d['hnrp'] = d.index.isin(hn.index); d['hnrp_pin'] = hn.pin.reindex(d.index)
+PRES = PRES_FILE.exists()
+pr = pd.read_csv(PRES_FILE).set_index('PCODE') if PRES else pd.DataFrame(columns=['sites', 'srh', 'gbv', 'youth', 'types'])
+d['pres_n'] = pr.sites.reindex(d.index).fillna(0).astype(int)
+d['pres'] = (pr.srh.reindex(d.index).fillna(0) > 0) * 1 + (pr.gbv.reindex(d.index).fillna(0) > 0) * 2   # 0 none, 1 SRH, 2 GBV, 3 both
+d['pres_y'] = pr.youth.reindex(d.index).fillna(0).astype(int)
+d['pres_t'] = pr.types.reindex(d.index).fillna('')
 IPC_P3 = int(ipc.loc[ipc.geom_type.isin(['Polygon', 'MultiPolygon', 'Point']), ['phase3_population', 'phase4_population', 'phase5_population']].sum().sum())
 d['iom_flood'] = MOV['flood'].reindex(d.index); d['iom_drought'] = MOV['drought'].reindex(d.index); d['iom_conflict'] = MOV['conflict'].reindex(d.index)
 d['iom_tracked'] = d.index.isin(COVER)
@@ -357,6 +366,8 @@ d['_o'] = d.stage.map(SORDER.index)
 d = d.sort_values(['_o', 'births_3m', 'wra'], ascending=[True, False, False]).drop(columns='_o')
 csv = d.drop(columns=['fpop', 'fwra']).copy()
 csv['hnrp'] = np.where(csv.hnrp, 'Yes', 'No')
+csv['presence'] = np.where(csv.pres_n > 0, csv.pres_t, 'No')
+csv = csv.drop(columns=['pres', 'pres_y', 'pres_t'] + ([] if PRES else ['pres_n', 'presence']))
 for c in ['season_pct', 'last3_pct', 'footprint_pct', 'rp10_pct', 'rp100_pct', 'vci', 'vci_prev']: csv[c] = csv[c].round(1)
 for c in ['spi3', 'spi6', 'spi_last3', 'upstream_spi']: csv[c] = csv[c].round(2)
 for c in ['pop', 'wra', 'wra_at_risk', 'srh_near_flood', 'births_3m', 'plan_pop', 'comp_3m']: csv[c] = csv[c].round().astype(int)
@@ -365,6 +376,7 @@ csv.reset_index().to_csv(OUT / f'status_{last:%Y-%m-%d}.csv', index=False)   # d
 PK_COLS = dict(district='District', stage='Stage', hnrp='HNRP 2026 priority', access='Access', reason='Why', plan_pop='People in the affected area', pop_rp100='If a 1-in-100-year flood',
                wra_at_risk='Women 15-49', births_3m='Births, next 3 months', comp_3m='Complicated births',
                srh_near_flood='SRH sites in 2023 flood zone')
+if PRES: PK_COLS = {**dict(list(PK_COLS.items())[:3]), 'presence': PRES_NAME, **dict(list(PK_COLS.items())[3:])}
 pk = csv[csv.stage.isin([ACT_NOW, PREPOS])].reset_index()
 pk[['PCODE'] + list(PK_COLS)].rename(columns=PK_COLS).to_csv(OUT / 'aa_package.csv', index=False)
 # what changed: stage against the newest earlier dated run here, else the previous version's output
@@ -423,6 +435,8 @@ LAYERS = {
               cols=[NONE_C, '#fddbc7', '#f4a582', '#b2182b'], labels=['none', 'one sign', 'two signs', 'all three']),
   'hnrp': dict(name='HNRP priority', title='OCHA 2026 Humanitarian Needs and Response Plan: the 21 priority districts (intersectoral severity 4)', bins=[0.5],
                cols=[NONE_C, '#b2182b'], labels=['not a priority district', 'priority district']),
+  **({'pres': dict(name=PRES_NAME, title=f'{PRES_NAME}: districts with SRH or GBV service points, as of {PRES_ASOF}', bins=[0.5, 1.5, 2.5],
+                   cols=[NONE_C, '#92c5de', '#4393c3', '#053061'], labels=['none', 'SRH only', 'GBV only', 'SRH and GBV'])} if PRES else {}),
   'ipc': dict(name='Food security', title=f'IPC acute food insecurity, {IPC_PERIOD} {IPC_FROM:%b} to {IPC_TO:%b %Y}: highest phase in the district', bins=[2, 3, 4, 5],
               cols=['#cdfacd', '#fae61e', '#e67800', '#c80000', '#640000'], labels=['1 Minimal', '2 Stressed', '3 Crisis', '4 Emergency', '5 Famine'], nodata='not analysed'),
   'moved': dict(name='Displaced', title=f'New arrivals after floods, drought or conflict, {dtm_start:%-d %b} to {dtm_end:%-d %b} (IOM)', bins=[1, 500, 2000],
@@ -456,13 +470,14 @@ for pc, x in d.iterrows():
                      mf=int(np.nan_to_num(x.iom_flood)) if x.iom_tracked else None, md=int(np.nan_to_num(x.iom_drought)) if x.iom_tracked else None, mc=int(np.nan_to_num(x.iom_conflict)) if x.iom_tracked else None,
                      surge=bool(x.surge), fl=int(x.fat_lastm), fu=int(x.fat_usual),
                      riv=x.river, up=None if not x.river else round(up[x.river], 1), dwc=x.dw_cover, dwr=x.dw_river, dwf=x.dw_flash,
-                     fp=round(x.footprint_pct, 1), h10=round(x.rp10_pct, 1), fzp=round(x.flash_pct, 1), fzn=bool(x.flash_zone), hn=bool(x.hnrp), hnp=None if x.hnrp_pin != x.hnrp_pin else int(x.hnrp_pin), h100=round(x.rp100_pct, 1), p100=int(x.pop_rp100) if x.status == FLOOD else None, srh=int(x.srh_near_flood), wra=int(round(x.wra)), w=int(round(x.wra_at_risk)),
+                     fp=round(x.footprint_pct, 1), h10=round(x.rp10_pct, 1), fzp=round(x.flash_pct, 1), fzn=bool(x.flash_zone), hn=bool(x.hnrp), psn=int(x.pres_n), pst=x.pres_t, psy=int(x.pres_y), hnp=None if x.hnrp_pin != x.hnrp_pin else int(x.hnrp_pin), h100=round(x.rp100_pct, 1), p100=int(x.pop_rp100) if x.status == FLOOD else None, srh=int(x.srh_near_flood), wra=int(round(x.wra)), w=int(round(x.wra_at_risk)),
                      ev=int(x.pv_events), fat=int(x.pv_fatal), evp=int(x.pv_prev), acc=bool(x.access), past=PAST.get(pc, []), l3=nz(round(x.last3_pct)),
                      hz=x.hazard, ds=int(x.dsig), ipc=nz(None if x.ipc != x.ipc else int(x.ipc)), ipci=nz(None if x.ipc_idp != x.ipc_idp else int(x.ipc_idp)), pp=int(round(x.plan_pop)), b3=int(round(x.births_3m)), comp=int(round(x.comp_3m)), wr=int(round(x.wra_at_risk)),
                      col={key: (SCOL.get(x.stage, NONE_C) if key == 'stage' else binc(L, None if key == 'moved' and not x.iom_tracked else x[key])) for key, L in LAYERS.items()}))
 DATA = dict(rows=rows, layers={k_: {kk: vv for kk, vv in L.items()} for k_, L in LAYERS.items()},
             stages=SCOL, scounts={s_: SC(s_) for s_ in STAGES}, pkg=PKG, access=ACCESS_NOTE, none=NONE_C, nodata=NODATA,
             pkcols=PK_COLS, pk=json.loads(pk[['PCODE'] + list(PK_COLS)].to_json(orient='records')), l3from=f'{pd.Timestamp(recent_d[0]):%-d %b}', vci_low=VCI_LOW, prev_label=prev_label, acled=f'{ac_start:%b %Y} to {ac_end:%b %Y}',
+            pres=dict(on=PRES, name=PRES_NAME, asof=PRES_ASOF),
             ipcl=['', 'Minimal', 'Stressed', 'Crisis', 'Emergency', 'Famine'], ipcp=f'{IPC_PERIOD}, {IPC_FROM:%b} to {IPC_TO:%b %Y}', T=dict(wet=WET_SPI, dry=DRY_SPI, vci=VCI_LOW, fs=FS_RP, move=MOVE, insec=INSECURE),
             dw=dict(live=dw_live, date=(dw or {}).get('generated'), page=DW_PAGE), asof=f'{dek_end(last):%Y-%m-%d}', stale=STALE_DAYS)
 
@@ -492,6 +507,8 @@ datal = (rain_s.strip() + ' ' + f'Rain to {dd(dek_end(last))}' + (' (latest deka
 strip = ''.join(f'<div class="st" style="--c:{SCOL[s_]}"><b>{SC(s_)}</b><span>{s_}</span></div>' for s_ in STAGES)
 strip += (f'<div class="st big"><b>{k(act.births_3m.sum())}</b><span>births in 3 months, Act now and Pre-position</span></div>' if len(act) else '')
 strip += f'<div class="st big"><b>{len(act_h)} of {len(act)}</b><span>HNRP 2026 priority districts among them</span></div>' if len(act) else ''
+act_p = act[act.pres_n > 0]
+strip += f'<div class="st big"><b>{len(act_p)} of {len(act)}</b><span>of them with {html.escape(PRES_NAME)}</span></div>' if PRES and len(act) else ''
 tabs = ''.join(f'<button role="tab" data-l="{k_}" aria-selected="{str(k_ == "stage").lower()}">{L["name"]}</button>' for k_, L in LAYERS.items())
 sg_ = d[d.surge].sort_values('fat_lastm', ascending=False)
 conf_html = ('<p class="event conf"><b>Conflict surge.</b> ' + html.escape('; '.join(f'{x.district}, {x.fat_lastm} deaths in {ac_end:%B} (usually about {x.fat_usual})' for _, x in sg_.iterrows()))
@@ -558,6 +575,9 @@ SOURCES = [
    f'Highest overall phase among rural IPC areas covering at least {IPC_SHARE:.0%} of the district, and among IDP sites in it. Context only: it does not change the stage.'),
   ('HNRP 2026 priority districts', f'{int(d.hnrp.sum())} of the monitor districts ({len(act_h)} at Act now or Pre-position)', A_('https://reliefweb.int/report/somalia/somalia-humanitarian-needs-and-response-plan-2026', 'OCHA Somalia Humanitarian Needs and Response Plan 2026') + ', priority districts table (21 districts, 1.6 million people prioritised)',
    'The 21 districts where the HCT prioritises people at intersectoral severity 4. Daynile and Kahda are counted under Banadir, which the monitor treats as one district. Context only: it does not change the stage.'),
+  *([(PRES_NAME, f'{int((d.pres_n > 0).sum())} districts, {int(d.pres_n.sum())} service points' + (f' ({len(act_p)} of {len(act)} Act now or Pre-position districts)' if len(act) else ''),
+      f'Operational presence sheet, as of {PRES_ASOF}',
+      'SRH (hospitals, CEmONC and BEmONC, midwife deployment, mobile clinics, outreach, cash for SRH), GBV (safe spaces for women and girls, one-stop centres, SASA!, cash for GBV) and youth centres, counted by district from presence_prep.py. Banadir sub-districts and Badhan (counted under Laasqoray) are merged into pre-war districts. A facility funded by two grants may be counted twice. Context only: it does not change the stage.')] if PRES else []),
   ('Past floods', f'{len(gd)} events since {gd["from"].min():%Y}',
    A_('https://www.gdacs.org/', 'GDACS flood events') + ' with impacts from the JRC Global Reporting Tool; each season in the table links to its event. Checked against the GDACS API on 11 Dec 2026.',
    'Largest figure reported for each place; where one event has several entries for the same place, they are not added. Media-based, so these are floors.'),

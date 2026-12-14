@@ -1,7 +1,7 @@
-PCODE,District,Stage,HNRP 2026 priority,Access,Why,People in the affected area,If a 1-in-100-year flood,Women 15-49,"Births, next 3 months",Complicated births,SRH sites in 2023 flood zone
-SO2101,Jowhar,Act now,Yes,constrained,In the flood zone; flood displacement.,217528,274279,48805,2284,343,5
-SO2001,Belet Weyne,Act now,Yes,constrained,In the flood zone; heavy rain over 3 months and flood displacement.,148224,171387,33256,1556,233,6
-SO2801,Kismayo,Act now,No,,In the flood zone; flood displacement.,126960,143009,28485,1333,200,5
-SO2103,Balcad,Act now,No,constrained,In the flood zone; flood displacement.,61079,78433,13704,641,96,1
-SO2002,Bulo Burto,Act now,No,constrained,In the flood zone; heavy rain over 3 months and flood displacement.,32724,42168,7342,344,52,1
-SO2602,Baardheere,Act now,No,,In the flood zone; flood displacement.,28915,48387,6487,304,46,2
+PCODE,District,Stage,HNRP 2026 priority,Programme presence,Access,Why,People in the affected area,If a 1-in-100-year flood,Women 15-49,"Births, next 3 months",Complicated births,SRH sites in 2023 flood zone
+SO2101,Jowhar,Act now,Yes,GBV prevention (SASA!); mobile clinic; midwives,constrained,In the flood zone; flood displacement.,217528,274279,48805,2284,343,5
+SO2001,Belet Weyne,Act now,Yes,women and girls safe space,constrained,In the flood zone; heavy rain over 3 months and flood displacement.,148224,171387,33256,1556,233,6
+SO2801,Kismayo,Act now,No,mobile clinic; BEmONC; youth centre,,In the flood zone; flood displacement.,126960,143009,28485,1333,200,5
+SO2103,Balcad,Act now,No,No,constrained,In the flood zone; flood displacement.,61079,78433,13704,641,96,1
+SO2002,Bulo Burto,Act now,No,No,constrained,In the flood zone; heavy rain over 3 months and flood displacement.,32724,42168,7342,344,52,1
+SO2602,Baardheere,Act now,No,No,,In the flood zone; flood displacement.,28915,48387,6487,304,46,2
