@@ -36,6 +36,8 @@ for k in ORDER:
 adm_geoms = [(f["properties"], shape(f["geometry"])) for f in ADM["features"]]
 towns = {}; district_rows = []
 for tag, e in X.items():
+    if not (ROOT / f"out/flood_{tag}.npz").exists():
+        print(tag, "no radar flood map yet; town left out of the app", flush=True); continue
     bbox = e["bbox"]; z = np.load(ROOT / f"out/flood_{tag}.npz"); a, b, c, d, ee, f = z["transform"]; tr = rasterio.Affine(a, b, c, d, ee, f); shp = z["flood"].shape
     pop, _ = E.pop_window(bbox, tr, shp); hand = z["hand"].astype(np.float32)
     from shapely.geometry import box
@@ -67,7 +69,7 @@ flash = json.load(open(ROOT / "out/flash.json")) if (ROOT / "out/flash.json").ex
 bundle = dict(generated=dt.datetime.now(dt.timezone.utc).isoformat(), run_id=SM["run_id"], season=season, flash=flash, swalim_fetched=SW["fetched"], swalim_notes=SW["notes"], ratio=RATIO,
               model_design=SM["design"], conformal_scales=SM["conformal_scales"], stations=stations, towns=towns, districts=district_rows, validation=VAL,
               vintages=dict(gauges=SW["fetched"][:10], rainfall_history="; ".join(RAIN_SRC), idp_sites="CCCM IDP site master list, Q4 2024", population="WorldPop 2020 (UN-adjusted)", breakages="SWALIM, August 2026",
-                            footprints="SWALIM Gu 2024 and Deyr 2023 extents; 2013–2023 merge", dem=towns["belet_weyne"]["dem"]),
+                            footprints="SWALIM Gu 2024 and Deyr 2023 extents; 2013–2023 merge", dem=(towns.get("belet_weyne") or next(iter(towns.values()), {})).get("dem")),
               adm2={"type": "FeatureCollection", "features": [f for f in ADM["features"] if f["properties"]["region"] in ("Hiraan", "Middle Shabelle", "Lower Shabelle", "Gedo", "Middle Juba", "Lower Juba", "Banadir", "Bakool", "Bay")]})
 json.dump(bundle, open(APP / "latest.json", "w"), separators=(",", ":"))
 import os; print("latest.json KB", os.path.getsize(APP / "latest.json") // 1024, "run", bundle["run_id"], [(r["district"], r["pop_floodplain"], r["sites_deyr2023"]) for r in district_rows])

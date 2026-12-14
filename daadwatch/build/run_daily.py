@@ -17,7 +17,7 @@ for name, script in STEPS:
     ok = r.returncode == 0
     log["steps"][name] = dict(ok=ok, seconds=round(time.time() - t0), tail=(r.stdout + r.stderr)[-1500:])
     print(f"{'OK ' if ok else 'FAIL'} {name:15s} {round(time.time()-t0)}s", flush=True)
-    if not ok: print(r.stderr[-800:], flush=True)
+    print("    " + (r.stdout + r.stderr)[-1200:].strip().replace("\n", "\n    "), flush=True)
 log["finished"] = dt.datetime.now(dt.timezone.utc).isoformat()
 (ROOT / "out/run_log.json").write_text(json.dumps(log, indent=1))
 print("page:", ROOT / "out/daadwatch.html", "ok" if log["steps"]["dashboard"]["ok"] else "NOT rebuilt", "| app data", "ok" if log["steps"]["app_data"]["ok"] else "NOT rebuilt")
