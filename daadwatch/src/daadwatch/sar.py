@@ -65,23 +65,14 @@ def search(bbox, rng, orbit=None, min_cover=0.95):
     return fs
 
 
-def net_env():
-    """Proxy and CA bundle for GDAL only when this machine has them (a GitHub runner has neither)."""
-    env = {}
-    if os.environ.get("HTTPS_PROXY"):
-        env["GDAL_HTTP_PROXY"] = os.environ["HTTPS_PROXY"]
-    for ca in (os.environ.get("CURL_CA_BUNDLE"), os.environ.get("SSL_CERT_FILE"), os.environ.get("REQUESTS_CA_BUNDLE")):
-        if ca and os.path.exists(ca):
-            env["GDAL_CURL_CA_BUNDLE"] = ca
-            break
-    return env
-
-
 def read_band(href, bbox, token, dst_res=0.0001):
     """Read an RTC band (UTM COG) reprojected onto a WGS84 grid of dst_res°."""
     url = href + "?" + token
+    net = {}   # proxy and CA bundle only where the machine sets them (a GitHub runner sets neither)
+    if os.environ.get("HTTPS_PROXY"): net["GDAL_HTTP_PROXY"] = os.environ["HTTPS_PROXY"]
+    if os.environ.get("CURL_CA_BUNDLE") and os.path.exists(os.environ["CURL_CA_BUNDLE"]): net["GDAL_CURL_CA_BUNDLE"] = os.environ["CURL_CA_BUNDLE"]
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif,.tiff", GDAL_HTTP_UNSAFESSL="NO",
-                      GDAL_HTTP_MAX_RETRY=5, GDAL_HTTP_RETRY_DELAY=3, **net_env()):
+                      GDAL_HTTP_MAX_RETRY=5, GDAL_HTTP_RETRY_DELAY=3, **net):
         with rasterio.open(url) as src:
             dst_crs = "EPSG:4326"
             w, s, e, n = bbox

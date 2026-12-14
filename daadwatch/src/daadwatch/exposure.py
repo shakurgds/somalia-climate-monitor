@@ -22,8 +22,10 @@ UA = {"User-Agent": "daadwatch/0.1"}
 
 def _gdal_env():
     import os
-    from daadwatch.sar import net_env
-    return rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY=5, GDAL_HTTP_RETRY_DELAY=3, **net_env())
+    net = {}
+    if os.environ.get("HTTPS_PROXY"): net["GDAL_HTTP_PROXY"] = os.environ["HTTPS_PROXY"]
+    if os.environ.get("CURL_CA_BUNDLE") and os.path.exists(os.environ["CURL_CA_BUNDLE"]): net["GDAL_CURL_CA_BUNDLE"] = os.environ["CURL_CA_BUNDLE"]
+    return rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", GDAL_HTTP_MAX_RETRY=5, GDAL_HTTP_RETRY_DELAY=3, **net)
 
 
 def pop_window(bbox, dst_transform, shape):
