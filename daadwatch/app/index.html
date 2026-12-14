@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{var t=localStorage.getItem("crm-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Daad Watch</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -14,6 +15,7 @@
     <div class="brand"><h1>Daad Watch</h1><span class="sub"><i>daad</i> = flood · River flood forecast for the Juba and Shabelle, and the women and girls it reaches · built on FAO SWALIM data</span></div>
     <div class="towns" id="towns"></div>
     <div class="meta" id="issued"></div>
+    <div class="theme" role="group" aria-label="Colour theme"><button type="button" data-m="auto" title="Follow this device">Auto</button><button type="button" data-m="light">Light</button><button type="button" data-m="dark">Dark</button></div>
   </header>
   <div id="main">
     <aside id="side">
@@ -34,5 +36,6 @@
 <script src="leaflet.js"></script>
 <script src="render.js"></script>
 <script src="app.js"></script>
+<script>(function(){var r=document.documentElement,b=[].slice.call(document.querySelectorAll(".theme button"));function set(m){if(m==="auto")delete r.dataset.theme;else r.dataset.theme=m;b.forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.m===m))})}var m="auto";try{m=localStorage.getItem("crm-theme")||"auto"}catch(e){}set(m);b.forEach(function(x){x.addEventListener("click",function(){set(x.dataset.m);try{localStorage.setItem("crm-theme",x.dataset.m)}catch(e){}})})})()</script>
 </body>
 </html>
