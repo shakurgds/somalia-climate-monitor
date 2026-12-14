@@ -39,6 +39,7 @@ def _token():
     """SAS token for reading the RTC tiles. Fetched once per run and reused for every town; the token
     endpoint throttles shared runner addresses, so retry with pauses and say what it answered."""
     global _TOK
+    if isinstance(_TOK, Exception): raise _TOK   # failed once this run: do not wait again for every town
     if _TOK: return _TOK
     last = None
     for i in range(6):
@@ -49,7 +50,8 @@ def _token():
             _TOK = j["token"]; return _TOK
         last = f"HTTP {r.status_code}: {r.text[:160]}"
         time.sleep((10, 30, 60, 90, 120, 120)[i])
-    raise RuntimeError(f"no SAS token ({last})")
+    _TOK = RuntimeError(f"no SAS token ({last})")
+    raise _TOK
 
 
 def search(bbox, rng, orbit=None, min_cover=0.95):
