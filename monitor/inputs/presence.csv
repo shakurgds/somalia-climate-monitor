@@ -1,0 +1,22 @@
+PCODE,district,sites,srh,gbv,youth,survey,types
+SO1101,Borama,1,0,1,0,0,cash for GBV
+SO1102,Baki,3,3,0,0,0,midwives x2; BEmONC
+SO1103,Lughaya,1,1,0,0,0,midwives
+SO1201,Hargeisa,5,5,0,0,0,BEmONC x2; mobile clinic; cash for SRH; hospital
+SO1301,Burco,3,1,2,0,0,women and girls safe space; GBV one-stop centre; CEmONC
+SO1401,Laas Caanood,1,1,0,0,0,hospital
+SO1501,Ceerigabo,2,2,0,0,0,CEmONC; cash for SRH
+SO1503,Badhan,1,1,0,0,0,CEmONC
+SO1601,Bossaso,2,1,1,0,0,hospital; women and girls safe space
+SO1701,Garoowe,4,4,0,0,0,BEmONC x2; outreach; cash for SRH
+SO1804,Jariiban,2,2,0,0,0,CEmONC; cash for SRH
+SO1805,Harardheere,1,1,0,0,0,outreach
+SO1901,Dhuusamarreeb,1,1,0,0,1,midwives
+SO2001,Belet Weyne,1,0,1,0,1,women and girls safe space
+SO2101,Jowhar,3,2,1,0,0,GBV prevention (SASA!); mobile clinic; midwives
+SO2201,Banadir,13,6,3,4,1,"women and girls safe space x2; youth centre x2; outreach x2; CEmONC x2; GBV prevention (SASA!); youth, peace and security plan; youth engagement; mobile clinic; hospital"
+SO2301,Marka,2,2,0,0,0,mobile clinic; midwives
+SO2401,Baidoa,6,4,2,0,1,GBV one-stop centre x2; BEmONC x2; midwives; CEmONC
+SO2501,Xudur,2,0,2,0,0,women and girls safe space; GBV one-stop centre
+SO2605,Dollow,4,3,1,0,0,women and girls safe space; BEmONC; mobile clinic; midwives
+SO2801,Kismayo,3,2,0,1,1,mobile clinic; BEmONC; youth centre
