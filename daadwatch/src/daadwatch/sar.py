@@ -102,6 +102,16 @@ def to_db(a):
     return 10 * np.log10(a)
 
 
+def _read_tile(url, bbox):
+    w, s, e, n = bbox
+    with rasterio.open(url) as src:
+        win = from_bounds(w, s, e, n, transform=src.transform).round_offsets().round_lengths()
+        win = win.intersection(rasterio.windows.Window(0, 0, src.width, src.height))
+        if win.width <= 0 or win.height <= 0:
+            return None, None, None
+        return src.read(1, window=win), src.window_transform(win), src.crs
+
+
 def dem_window(bbox, dst_transform, shape):
     """Bare-earth FABDEM v1.2 tiles (data/fabdem, fetched by build/10_fabdem.py) when
     present, else Copernicus DEM GLO-30 (a surface model: buildings and trees
@@ -115,19 +125,24 @@ def dem_window(bbox, dst_transform, shape):
     for la, lo in tiles:
         fab = ROOT / "data/fabdem" / f"{'N' if la>=0 else 'S'}{abs(la):02d}{'E' if lo>=0 else 'W'}{abs(lo):03d}_FABDEM_V1-2.tif"
         name = f"Copernicus_DSM_COG_10_{'N' if la>=0 else 'S'}{abs(la):02d}_00_{'E' if lo>=0 else 'W'}{abs(lo):03d}_00_DEM"
-        url = str(fab) if fab.exists() else f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
+        cop = f"https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
         with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
-            with rasterio.open(url) as src:
-                win = from_bounds(w, s, e, n, transform=src.transform).round_offsets().round_lengths()
-                win = win.intersection(rasterio.windows.Window(0, 0, src.width, src.height))
-                if win.width <= 0 or win.height <= 0:
-                    continue
-                arr = src.read(1, window=win)
-                tmp = np.full(shape, np.nan, np.float32)
-                reproject(arr, tmp, src_transform=src.window_transform(win), src_crs=src.crs,
-                          dst_transform=dst_transform, dst_crs="EPSG:4326", resampling=Resampling.bilinear,
-                          dst_nodata=np.nan)
-                out = np.where(np.isnan(out), tmp, out)
+            try:
+                arr, src_tr, src_crs = _read_tile(str(fab) if fab.exists() else cop, bbox)
+            except Exception as ex:
+                if not fab.exists(): raise
+                # a damaged FABDEM tile (cut-off download): drop it so build/10_fabdem.py fetches it again,
+                # and use Copernicus DEM for this tile today
+                print(f"{fab.name} unreadable ({str(ex)[:80]}); removed, using Copernicus DEM", flush=True)
+                fab.unlink()
+                arr, src_tr, src_crs = _read_tile(cop, bbox)
+            if arr is None:
+                continue
+            tmp = np.full(shape, np.nan, np.float32)
+            reproject(arr, tmp, src_transform=src_tr, src_crs=src_crs,
+                      dst_transform=dst_transform, dst_crs="EPSG:4326", resampling=Resampling.bilinear,
+                      dst_nodata=np.nan)
+            out = np.where(np.isnan(out), tmp, out)
     return out
 
 
