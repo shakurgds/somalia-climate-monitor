@@ -1,9 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Somalia climate risk tools</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script>try{var t=localStorage.getItem("crm-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;--ink:light-dark(#15191e,#e9ebee);--ash:light-dark(#5c636b,#9aa1a9);--faint:light-dark(#8a9097,#6f767e);
 --line:light-dark(#e3e6ea,#2a2f35);--bg:light-dark(#fff,#111417);--hover:light-dark(#f6f7f8,#171b1f);--accent:light-dark(#1f4e79,#8db4dc)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.theme{display:inline-flex;border:1px solid var(--line);border-radius:2px;flex:0 0 auto}.theme button{font:inherit;font-size:12.5px;color:var(--muted,var(--ash));background:transparent;border:0;padding:3px 10px;min-height:28px;cursor:pointer}.theme button+button{border-left:1px solid var(--line)}.theme button[aria-pressed=true]{color:var(--fg,var(--ink));font-weight:600;background:var(--river-soft,var(--hover))}.theme button:focus-visible{outline:2px solid var(--river,var(--accent));outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}.top .kicker{border:0;padding:0}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:860px;margin:0 auto;padding:56px 24px 64px}
 .kicker{color:var(--ash);font-weight:500;font-size:13px;margin:0;padding-bottom:14px;border-bottom:1px solid var(--line)}
@@ -23,7 +27,7 @@ footer{margin-top:56px;font-size:12.5px;color:var(--faint);border-top:1px solid 
 footer p{margin:0 0 6px;max-width:80ch}
 @media(max-width:660px){a.tool+a.tool{padding-left:0;border-left:0}h1{font-size:28px}}
 </style></head><body><main>
-<p class="kicker">Somalia · climate and flood early warning</p>
+<div class="top"><p class="kicker">Somalia · climate and flood early warning</p><div class="theme" role="group" aria-label="Colour theme"><button type="button" data-m="auto" title="Follow this device">Auto</button><button type="button" data-m="light">Light</button><button type="button" data-m="dark">Dark</button></div></div>
 <h1>Somalia climate risk tools</h1>
 <p class="lede">Two tools built from open data. The monitor says which districts need action for flood or drought and how many women and births are in the affected areas. Daad Watch forecasts the Juba and Shabelle rivers town by town each day.</p>
 <div class="grid">
@@ -39,4 +43,4 @@ footer p{margin:0 0 6px;max-width:80ch}
 <p>Built with open data from FAO SWALIM, WFP, IOM DTM, ACLED, IPC, JRC Copernicus, WorldPop, OCHA and HDX; sources are listed on each page. Daad Watch issues forecasts, not warnings: FAO SWALIM issues the official flood warnings for Somalia.</p>
 <p>The names and boundaries on these maps do not imply any position on legal status or borders. Page built {{BUILT}}.</p>
 </footer>
-</main></body></html>
+</main><script>(function(){var r=document.documentElement,b=[].slice.call(document.querySelectorAll(".theme button"));function set(m){if(m==="auto")delete r.dataset.theme;else r.dataset.theme=m;b.forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.m===m))})}var m="auto";try{m=localStorage.getItem("crm-theme")||"auto"}catch(e){}set(m);b.forEach(function(x){x.addEventListener("click",function(){set(x.dataset.m);try{localStorage.setItem("crm-theme",x.dataset.m)}catch(e){}})})})()</script></body></html>

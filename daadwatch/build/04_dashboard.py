@@ -10,4 +10,11 @@ slim = dict(D); slim["adm2"] = None
 slim["towns"] = {k: {kk: vv for kk, vv in t.items() if kk not in ("flood", "geoms", "higher_grounds")} | {"png": pngs[k], "deyr_outline": t["geoms"].get("deyr2023"), "higher": (t["higher_grounds"] or {}).get("geom"), "flood": t["flood"]} for k, t in D["towns"].items()}
 html = open(ROOT / "build/briefing.html").read().replace("/*__RENDER__*/", render).replace("/*__DATA__*/", "const D=" + json.dumps(slim, separators=(",", ":")) + ";")
 (ROOT / "out/daadwatch.html").write_text(html)
+# the short front page: same data, without the town maps
+lean = dict(slim); lean["towns"] = {k: {kk: vv for kk, vv in t.items() if kk not in ("png", "deyr_outline", "higher", "flood", "sites", "facs", "breakages")} for k, t in slim["towns"].items()}
+lean["stations"] = [{**s, "deyr2023": None} for s in slim["stations"]]
+simple = open(ROOT / "build/simple.html").read()
+simple = simple.replace("/*__RENDER__*/", render, 1).replace("/*__DATA__*/", "const D=" + json.dumps(lean, separators=(",", ":")) + ";", 1)
+(ROOT / "out/outlook.html").write_text(simple)
+print("outlook written", len(simple) // 1024, "KB")
 print("briefing written", len(html) // 1024, "KB, run", D["run_id"])
