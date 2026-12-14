@@ -8,7 +8,7 @@ const full = x => Number(x).toLocaleString('en');
 const sg = x => x == null ? '–' : (x > 0 ? '+' : '') + x.toFixed(1);
 const rp = x => x >= 10 ? '10 yr+' : x >= 1.5 ? `1-in-${x} yr` : 'normal';
 const lum = c => { if (!c || c[0] !== '#') return 1; const v = [1,3,5].map(i => parseInt(c.slice(i,i+2),16)/255); return .2126*v[0]+.7152*v[1]+.0722*v[2]; };
-const ink = c => !c || c[0] !== '#' ? 'var(--ink)' : lum(c) < .45 ? '#fff' : '#131619';
+const ink = c => !c || c[0] !== '#' ? 'var(--ink)' : lum(c) < .45 ? '#fff' : '#15191e';
 const val = {
   stage: r => (r.stg || 'no action') + (r.acc ? ', hard to reach' : ''),
   spi3: r => r.spi3 == null ? 'no data' : `SPI-3 ${sg(r.spi3)}`,
@@ -52,11 +52,11 @@ function card(pc, scroll) {
     row(D.none, `Rain since ${D.l3from}`, r.l3 == null ? '–' : `${r.l3}% of normal`, ''),
     row(r.col.vci, 'Vegetation', r.vci == null ? '–' : `VCI ${r.vci}`, r.vprev == null ? '' : `${D.prev_label}: VCI ${r.vprev}${r.vprev < D.vci_low ? ', stressed' : ''}`),
     row(r.col.dsig, 'Drought signs', `${r.ds} of 3`, ''),
-    row(r.hn ? '#ae4300' : D.none, 'HNRP 2026 priority', r.hn ? 'Yes' : 'No', r.hn ? `OCHA: ${num(r.hnp)} people in need, severity 4` : 'Not among OCHA\'s 21 priority districts'),
+    row(r.hn ? '#b2182b' : D.none, 'HNRP 2026 priority', r.hn ? 'Yes' : 'No', r.hn ? `OCHA: ${num(r.hnp)} people in need, severity 4` : 'Not among OCHA\'s 21 priority districts'),
     D.pres.on ? row(r.col.pres, D.pres.name, r.psn ? `${r.psn} service point${r.psn > 1 ? 's' : ''}` : 'none', r.psn ? `${r.pst} · as of ${D.pres.asof}` : `None recorded as of ${D.pres.asof}`) : '',
     row(r.col.ipc, 'Food security (IPC)', r.ipc == null ? 'not analysed' : `Phase ${r.ipc} ${D.ipcl[r.ipc]}`, (r.ipci ? `IDP sites: Phase ${r.ipci} ${D.ipcl[r.ipci]} · ` : '') + D.ipcp),
     row(r.col.floodscan_rp, 'Flood water from satellite', rp(r.fs), r.fs >= 1.5 ? `Peak on ${r.fsd}` : ''),
-    r.riv ? row(r.up >= D.T.wet ? '#649bf2' : D.none, `Rain upstream, ${r.riv}`, `SPI ${sg(r.up)}`, 'Ethiopian highlands, last 30 days') : '',
+    r.riv ? row(r.up >= D.T.wet ? '#4393c3' : D.none, `Rain upstream, ${r.riv}`, `SPI ${sg(r.up)}`, 'Ethiopian highlands, last 30 days') : '',
     row(r.col.moved, 'New arrivals, 8 weeks', r.mf == null ? 'not tracked' : num(r.mf + r.md + r.mc), r.mf == null ? '' : `Floods ${num(r.mf)} · drought ${num(r.md)} · conflict ${num(r.mc)}`),
     r.dwc ? row(D.none, r.dwc === 'river' ? 'Daad Watch river trigger' : 'Daad Watch flash floods', r.dwc === 'river' ? (r.dwr || 'none') : (r.dwf || '–'), D.dw.live ? `Run of ${D.dw.date}` : `Not used: last copy ${D.dw.date || 'missing'}`) : '',
     row(r.col.insec, 'Violent incidents, 12 months', String(r.ev), (r.surge ? `Surge: ${r.fl} deaths last month, usually about ${r.fu} · ` : '') + `${r.fat} deaths in 12 months · year before ${r.evp} incidents`),

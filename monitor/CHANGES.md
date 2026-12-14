@@ -1,3 +1,11 @@
+# Site restyle (14 Dec 2026): plain, minimal look
+
+Abdishakur (14 Dec) asked for a professional, minimal style. Visual change only: every figure, stage and table is as before (status.csv and the package CSV rebuild byte for byte).
+
+- One type family, IBM Plex Sans, with tabular figures; neutral greys, hairline rules, square corners, one ink-blue accent for links and selection.
+- Stage and map colours move from the orange ramp to a red-to-blue scale (ColorBrewer RdBu): Act now deep red, Pre-position red, Readiness pale red, Follow-up light blue; flood layers in blues. IPC keeps its official scale.
+- Landing page, monitor, Daad Watch page, Daad Watch map app and the Daad Watch placeholder share the same look.
+
 # Monitor v10 (13 Dec 2026): two flood zones, river and flash
 
 Abdishakur (13 Dec): the flood zone was wrong; floods here are riverine. Hobyo and Iskushuban have no river but sat in the zone because the JRC GloFAS hazard maps also model seasonal riverbeds (toggas). He chose two zones.

@@ -1,24 +1,27 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Somalia climate risk tools</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--orange:#f96000;--orange-dark:#ae4300;--ink:light-dark(#131619,#f1f2f5);--ash:light-dark(#686a6c,#a9adb3);
---line:light-dark(#d9dbe1,#363b42);--bg:light-dark(#fff,#131619);--card:light-dark(#eff1f7,#1b1f24);--blue:#2171ec}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible Next",system-ui,sans-serif}
-main{max-width:880px;margin:0 auto;padding:48px 20px 64px}
-.kicker{color:var(--orange-dark);font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:13px;margin:0}
-h1{font-size:34px;line-height:1.15;margin:6px 0 12px;text-wrap:balance}
-.lede{color:var(--ash);max-width:62ch;margin:0 0 32px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-a.tool{display:block;background:var(--card);border-radius:10px;padding:22px 22px 20px;color:inherit;text-decoration:none;border-top:4px solid var(--orange)}
-a.tool.dw{border-top-color:var(--blue)}
-a.tool:hover{outline:2px solid var(--line)}
-.tool h2{margin:0 0 6px;font-size:21px}.tool p{margin:0 0 14px;color:var(--ash)}
-.meta{font-size:13px;color:var(--ash);border-top:1px solid var(--line);padding-top:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.go{font-weight:700;color:var(--ink)}
-.more{margin-top:14px;font-size:14px}.more a{color:var(--ash)}
-footer{margin-top:40px;font-size:13px;color:var(--ash);border-top:1px solid var(--line);padding-top:14px}
-footer p{margin:0 0 6px}
+:root{color-scheme:light dark;--ink:light-dark(#15191e,#e9ebee);--ash:light-dark(#5c636b,#9aa1a9);--faint:light-dark(#8a9097,#6f767e);
+--line:light-dark(#e3e6ea,#2a2f35);--bg:light-dark(#fff,#111417);--hover:light-dark(#f6f7f8,#171b1f);--accent:light-dark(#1f4e79,#8db4dc)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:860px;margin:0 auto;padding:56px 24px 64px}
+.kicker{color:var(--ash);font-weight:500;font-size:13px;margin:0;padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.015em;margin:28px 0 12px;text-wrap:balance}
+.lede{color:var(--ash);font-size:17px;max-width:62ch;margin:0 0 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));border-top:1px solid var(--ink)}
+a.tool{display:flex;flex-direction:column;padding:22px 24px 20px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+a.tool+a.tool{padding-left:24px;border-left:1px solid var(--line)}
+a.tool:hover{background:var(--hover)}a.tool:hover h2{color:var(--accent)}
+a.tool:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tool h2{margin:0 0 8px;font-size:20px;font-weight:600;letter-spacing:-.01em}.tool p{margin:0 0 18px;color:var(--ash);flex:1}
+.meta{font-size:13px;color:var(--ash);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.meta b{font-weight:600;color:var(--ink)}
+.go{font-weight:500;color:var(--accent)}
+.more{margin-top:18px;font-size:14px}.more a{color:var(--accent);text-underline-offset:2px;text-decoration-thickness:1px}
+footer{margin-top:56px;font-size:12.5px;color:var(--faint);border-top:1px solid var(--line);padding-top:14px}
+footer p{margin:0 0 6px;max-width:80ch}
+@media(max-width:660px){a.tool+a.tool{padding-left:0;border-left:0}h1{font-size:28px}}
 </style></head><body><main>
 <p class="kicker">Somalia · climate and flood early warning</p>
 <h1>Somalia climate risk tools</h1>
@@ -26,10 +29,10 @@ footer p{margin:0 0 6px}
 <div class="grid">
 <a class="tool" href="monitor/"><h2>Climate risk monitor</h2>
 <p>A district map and action list: rain, vegetation, satellite flood water, displacement, river forecasts and insecurity turned into one stage per district, with the people in need of reproductive health and GBV services.</p>
-<div class="meta"><span>Data to <b>{{MONITOR_DATE}}</b> · monthly in Gu and Deyr</span><span class="go">Open →</span></div></a>
-<a class="tool dw" href="daadwatch/"><h2>Daad Watch</h2>
+<div class="meta"><span>Data to <b>{{MONITOR_DATE}}</b> · monthly in Gu and Deyr</span><span class="go">Open</span></div></a>
+<a class="tool" href="daadwatch/"><h2>Daad Watch</h2>
 <p>River stage forecast for 12 towns on the Juba and Shabelle, Sentinel-1 radar flood maps, the women and girls inside each flood footprint, and a flash-flood watch for 5 towns.</p>
-<div class="meta"><span>Run <b>{{DW_DATE}}</b> · updated daily</span><span class="go">Open →</span></div></a>
+<div class="meta"><span>Run <b>{{DW_DATE}}</b> · updated daily</span><span class="go">Open</span></div></a>
 </div>
 <p class="more"><a href="daadwatch/app/">Daad Watch interactive map</a> · <a href="monitor/status.csv">District status (CSV)</a> · <a href="monitor/aa_package.csv">Districts to act on (CSV)</a></p>
 <footer>
