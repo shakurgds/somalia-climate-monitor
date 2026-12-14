@@ -45,7 +45,7 @@ ROUTINE = 'monthly in Gu and Deyr, one bulletin in each dry season'   # update r
 SRH_TYPES = ['Maternal & Child Health Centre', 'Hospital', 'Regional Hospital', 'District Hospital', 'Health Centre']
 SHABELLE = ['SO2001', 'SO2002', 'SO2003', 'SO2101', 'SO2103', 'SO2302', 'SO2301', 'SO2305', 'SO2304', 'SO2306']
 JUBA = ['SO2605', 'SO2606', 'SO2601', 'SO2602', 'SO2703', 'SO2701', 'SO2702', 'SO2804', 'SO2801']
-STALE_DAYS = 14     # rain data older than this (days, counted when the page is opened): the age line turns orange
+STALE_DAYS = 14     # rain data older than this (days, counted when the page is opened): the age line turns red
 INSECURE = 100      # ACLED political violence events in the last 12 months at or above (about two a week): hard to reach
 IPC_VALID = ('2026-10-01', '2026-12-31')   # validity of the Nov 2026 IPC projection (ipc_som_national_long_latest.csv on HDX); update with a new analysis
 IPC_SHARE = 0.10    # an IPC area counts for a district when it covers at least 10% of the district's area
@@ -403,32 +403,32 @@ def lab(pc, p_):
 labels_svg = ''.join(lab(pc, p_)
                      for pc in d.index[d.stage.isin([ACT_NOW, PREPOS])][:8] if pc in G.index for p_ in [G.loc[pc].geometry.representative_point()])
 
-# ---------------- 10. palettes (house design system: orange ramp, blue the one accent) ----------------
-SCOL = {ACT_NOW: '#ae4300', PREPOS: '#f96000', READY: '#fdcfb3', FOLLOW: '#bdd4f9'}
+# ---------------- 10. palettes (red to blue, ColorBrewer RdBu; IPC keeps its own scale) ----------------
+SCOL = {ACT_NOW: '#b2182b', PREPOS: '#d6604d', READY: '#fddbc7', FOLLOW: '#92c5de'}
 NONE_C, NODATA = 'var(--none)', 'var(--nodata)'
 LAYERS = {
   'stage': dict(name='Action', title='What to do now. Hatched: hard to reach. Select a district.', bins=None),
   'spi3': dict(name='Rain', title='Rain, last 3 months, against 1991-2020 (SPI-3)', bins=[-1.5, -1, -0.5, 0.5, 1, 1.5],
-               cols=['#ae4300', '#fb904d', '#fdcfb3', NONE_C, '#bdd4f9', '#649bf2', '#184ea5'],
+               cols=['#b2182b', '#f4a582', '#fddbc7', NONE_C, '#92c5de', '#4393c3', '#053061'],
                labels=['very dry', 'dry', '', 'normal', '', 'wet', 'very wet']),
   'vci': dict(name='Vegetation', title=f'Vegetation condition, last 30 days to {ndvi_last + pd.Timedelta(days=9):%-d %b} (VCI)', bins=[20, 35, 50],
-              cols=['#ae4300', '#fb904d', '#fdcfb3', NONE_C], labels=['severe stress', 'stress', 'below average', 'normal or better']),
+              cols=['#b2182b', '#f4a582', '#fddbc7', NONE_C], labels=['severe stress', 'stress', 'below average', 'normal or better']),
   'hz': dict(name='Flood zone', title='People in the modelled 1-in-10-year Juba and Shabelle flood zone (JRC GloFAS), % of district', bins=[1, 5, 20, 50],
-             cols=[NONE_C, '#e3edfc', '#bdd4f9', '#649bf2', '#184ea5'], labels=['under 1%', '1-5%', '5-20%', '20-50%', '50%+']),
+             cols=[NONE_C, '#d1e5f0', '#92c5de', '#4393c3', '#053061'], labels=['under 1%', '1-5%', '5-20%', '20-50%', '50%+']),
   'fz': dict(name='Flash zone', title='People in modelled seasonal riverbed (togga) flooding outside the Juba and Shabelle, 1-in-10-year (JRC GloFAS), % of district', bins=[1, 5, 20, 50],
-             cols=[NONE_C, '#e3edfc', '#bdd4f9', '#649bf2', '#184ea5'], labels=['under 1%', '1-5%', '5-20%', '20-50%', '50%+']),
+             cols=[NONE_C, '#d1e5f0', '#92c5de', '#4393c3', '#053061'], labels=['under 1%', '1-5%', '5-20%', '20-50%', '50%+']),
   'floodscan_rp': dict(name='Flood water', title=f'Most unusual flood water seen by satellite since {s0:%-d %b} (return period)', bins=[1.5, 3, 5, 10],
-                       cols=[NONE_C, '#bdd4f9', '#649bf2', '#2171ec', '#184ea5'], labels=['normal', '1.5-3 yr', '3-5 yr', '5-10 yr', '10 yr+']),
+                       cols=[NONE_C, '#92c5de', '#4393c3', '#2166ac', '#053061'], labels=['normal', '1.5-3 yr', '3-5 yr', '5-10 yr', '10 yr+']),
   'dsig': dict(name='Drought', title=f'Drought signs now: six months short of rain (SPI-6 {DRY_SPI} or less), vegetation failing (VCI under {VCI_LOW}), {MOVE:,}+ drought arrivals', bins=[1, 2, 3],
-              cols=[NONE_C, '#fdcfb3', '#fb904d', '#ae4300'], labels=['none', 'one sign', 'two signs', 'all three']),
+              cols=[NONE_C, '#fddbc7', '#f4a582', '#b2182b'], labels=['none', 'one sign', 'two signs', 'all three']),
   'hnrp': dict(name='HNRP priority', title='OCHA 2026 Humanitarian Needs and Response Plan: the 21 priority districts (intersectoral severity 4)', bins=[0.5],
-               cols=[NONE_C, '#ae4300'], labels=['not a priority district', 'priority district']),
+               cols=[NONE_C, '#b2182b'], labels=['not a priority district', 'priority district']),
   'ipc': dict(name='Food security', title=f'IPC acute food insecurity, {IPC_PERIOD} {IPC_FROM:%b} to {IPC_TO:%b %Y}: highest phase in the district', bins=[2, 3, 4, 5],
               cols=['#cdfacd', '#fae61e', '#e67800', '#c80000', '#640000'], labels=['1 Minimal', '2 Stressed', '3 Crisis', '4 Emergency', '5 Famine'], nodata='not analysed'),
   'moved': dict(name='Displaced', title=f'New arrivals after floods, drought or conflict, {dtm_start:%-d %b} to {dtm_end:%-d %b} (IOM)', bins=[1, 500, 2000],
-                cols=[NONE_C, '#fdcfb3', '#fb904d', '#ae4300'], labels=['none', 'under 500', '500-2,000', 'over 2,000'], nodata='not tracked by IOM'),
+                cols=[NONE_C, '#fddbc7', '#f4a582', '#b2182b'], labels=['none', 'under 500', '500-2,000', 'over 2,000'], nodata='not tracked by IOM'),
   'insec': dict(name='Insecurity', title=f'Violent incidents, {ac_start:%b %Y} to {ac_end:%b %Y} (ACLED)', bins=[1, 25, INSECURE, 250],
-                cols=[NONE_C, '#fdcfb3', '#fb904d', '#f96000', '#ae4300'], labels=['none', '1-24', f'25-{INSECURE-1}', f'{INSECURE}-249', '250+']),
+                cols=[NONE_C, '#fddbc7', '#f4a582', '#d6604d', '#b2182b'], labels=['none', '1-24', f'25-{INSECURE-1}', f'{INSECURE}-249', '250+']),
 }
 def binc(L, x):
     if x is None or (isinstance(x, float) and np.isnan(x)): return NODATA
@@ -568,15 +568,15 @@ src_rows = ''.join(f'<tr><td><b>{html.escape(a_)}</b></td><td>{html.escape(b_)}<
 # ---------------- 13. PNG for reports ----------------
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt, matplotlib.patches as mp
 plt.rcParams['hatch.linewidth'] = 0.7
-GP = G.to_crs(32638); GP['c'] = GP.stage.map(lambda s_: SCOL.get(s_, '#eff1f7'))
+GP = G.to_crs(32638); GP['c'] = GP.stage.map(lambda s_: SCOL.get(s_, '#eceef1'))
 fig, ax = plt.subplots(figsize=(6.4, 7.6), dpi=200); GP.plot(ax=ax, color=GP.c, edgecolor='white', linewidth=0.4)
 hp = GP[GP.index.isin(d.index[d.access == 'constrained'])]
-if len(hp): hp.plot(ax=ax, facecolor='none', edgecolor='#131619', linewidth=1, hatch='////')
+if len(hp): hp.plot(ax=ax, facecolor='none', edgecolor='#15191e', linewidth=1, hatch='////')
 ax.legend(handles=[mp.Patch(color=SCOL[s_], label=f'{s_} ({SC(s_)})') for s_ in STAGES if SC(s_)] +
-          ([mp.Patch(facecolor='white', edgecolor='#131619', hatch='////', label=f'Hard to reach ({len(hp)})')] if len(hp) else []),
+          ([mp.Patch(facecolor='white', edgecolor='#15191e', hatch='////', label=f'Hard to reach ({len(hp)})')] if len(hp) else []),
           loc='upper left', bbox_to_anchor=(0, .8), frameon=False, fontsize=8)
 ax.set_title(title, fontsize=10, loc='left'); ax.set_axis_off()
-fig.text(0.02, 0.01, f'Source: Somalia climate risk monitor, data to {dd(dek_end(last))} {last.year}; OCHA COD-AB districts.\nThe names and boundaries on this map do not imply any position on legal status or borders.', fontsize=6, color='#686a6c'); plt.tight_layout(); plt.savefig(OUT / 'map.png', bbox_inches='tight'); plt.close()
+fig.text(0.02, 0.01, f'Source: Somalia climate risk monitor, data to {dd(dek_end(last))} {last.year}; OCHA COD-AB districts.\nThe names and boundaries on this map do not imply any position on legal status or borders.', fontsize=6, color='#5c636b'); plt.tight_layout(); plt.savefig(OUT / 'map.png', bbox_inches='tight'); plt.close()
 
 # ---------------- 14. page ----------------
 R_ = {'CSS': (OUT / 'style.css').read_text(), 'JS': (OUT / 'app.js').read_text(), 'DATAL': html.escape(datal), 'TITLE': html.escape(title),

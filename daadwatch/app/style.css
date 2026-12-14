@@ -1,6 +1,6 @@
-:root{--bg:#f7f4ee;--panel:#fff;--fg:#1d2430;--muted:#5d6675;--line:#dcd6ca;--river:#1f5fa8;--river-soft:#dbe7f7;--sand:#efe7d6;--ok:#2e7d5b;--warn:#c9850a;--crit:#c8431f;--fan:#1f5fa8;
- --display:"Archivo",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#141a22;--panel:#1c2430;--fg:#e8e6df;--muted:#9aa3b0;--line:#2e3846;--river:#6ea3e6;--river-soft:#243b5c;--sand:#2a2f36;--ok:#5fc08f;--warn:#e3a53a;--crit:#f0704b;--fan:#6ea3e6;color-scheme:dark}}
+:root{--bg:#ffffff;--panel:#fff;--fg:#15191e;--muted:#5c636b;--line:#e3e6ea;--river:#1f4e79;--river-soft:#eef3f8;--sand:#f3f4f6;--ok:#2e7d5b;--warn:#b7791f;--crit:#a1232b;--fan:#1f4e79;
+ --display:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#111417;--panel:#171b1f;--fg:#e9ebee;--muted:#9aa1a9;--line:#2a2f35;--river:#8db4dc;--river-soft:#1a2430;--sand:#1d2126;--ok:#5fc08f;--warn:#e3a53a;--crit:#f08a8f;--fan:#8db4dc;color-scheme:dark}}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body)}
 #app{height:100%;display:flex;flex-direction:column}
@@ -43,3 +43,14 @@ svg text{font-family:var(--body)}
 .towns select{font:600 .85rem var(--body);padding:.3rem .5rem;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
 
 .flashcard{margin:.5rem 0;padding:.6rem .7rem}.flashcard .row{display:flex;align-items:center;gap:.5rem;margin-bottom:.3rem}.kv{display:flex;justify-content:space-between;gap:.6rem;font-size:.82rem;padding:.15rem 0;border-top:1px solid var(--line)}.kv span:first-child{color:var(--muted)}.kv span:last-child{text-align:right}.linkbtn{margin-top:.35rem;background:none;border:1px solid var(--line);border-radius:4px;padding:.2rem .5rem;font:inherit;font-size:.78rem;cursor:pointer;color:var(--fg)}
+
+/* minimal look: one sans family, hairlines, square corners, colour kept for the data */
+h1,h2,h3{font-weight:600;letter-spacing:-.01em}
+header{border-bottom:1px solid var(--line)!important}
+.eyebrow,.picker .grp,header .meta{font-family:var(--body);letter-spacing:.01em;text-transform:none;font-size:.8rem;font-weight:500}
+th{text-transform:none;letter-spacing:0;font-weight:500;font-size:.8rem}
+.pill{font-family:var(--body);font-weight:600;border-radius:2px}.chip,.picker button{border-radius:2px}
+.tile.crit,.tile.warn,.tile.ok{border-left-width:3px}.step{border-top-width:2px}
+.stat span em{font-family:var(--body);text-transform:none;letter-spacing:0}
+.layers{box-shadow:none}
+a{color:var(--river);text-underline-offset:2px;text-decoration-thickness:1px}
