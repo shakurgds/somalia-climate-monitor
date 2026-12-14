@@ -19,6 +19,7 @@ step 3 with the same inputs and outputs; see roadmap.
 """
 import json, io, os, pathlib
 import numpy as np
+import time
 import requests, rasterio
 from rasterio.windows import from_bounds
 from rasterio import features
@@ -31,8 +32,24 @@ SAS = "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-rtc"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 
+_TOK = None
+
+
 def _token():
-    return requests.get(SAS, timeout=60).json()["token"]
+    """SAS token for reading the RTC tiles. Fetched once per run and reused for every town; the token
+    endpoint throttles shared runner addresses, so retry with pauses and say what it answered."""
+    global _TOK
+    if _TOK: return _TOK
+    last = None
+    for i in range(6):
+        r = requests.get(SAS, timeout=60)
+        try: j = r.json()
+        except ValueError: j = {}
+        if r.status_code == 200 and j.get("token"):
+            _TOK = j["token"]; return _TOK
+        last = f"HTTP {r.status_code}: {r.text[:160]}"
+        time.sleep((10, 30, 60, 90, 120, 120)[i])
+    raise RuntimeError(f"no SAS token ({last})")
 
 
 def search(bbox, rng, orbit=None, min_cover=0.95):
