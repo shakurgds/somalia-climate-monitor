@@ -12,3 +12,8 @@ for tag, b in AOIS.items():
         print(tag, st["scene_time"][:10], "flood km2", st["flood_km2"], "water", st["water_now_km2"], round(time.time() - t0), "s", flush=True)
     except Exception as e:
         print(tag, "FAILED", str(e)[:200], flush=True)
+        if not (sar.ROOT / f"out/flood_{tag}.npz").exists():   # never had a radar map: keep the town in the app on terrain alone
+            try:
+                sar.terrain_only(b, tag=tag, reason=str(e)); print(tag, "terrain-only frame written", flush=True)
+            except Exception as e2:
+                print(tag, "terrain-only FAILED", str(e2)[:200], flush=True)

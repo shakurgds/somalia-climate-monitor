@@ -232,3 +232,27 @@ def map_flood(bbox, now_rng, ref_rng, hand_max=12.0, slope_max=6.0, min_px=30, r
     stats["n_polygons"] = len(polys)
     (outdir / f"flood_{tag}.json").write_text(json.dumps(stats, indent=1))
     return stats
+
+
+def terrain_only(bbox, tag="aoi", res=0.0001, reason=""):
+    """Town frame without a radar pass: bare-earth DEM, height above SWALIM's river channel, empty radar
+    layers. Keeps the town in the app (floodplain tiers, past footprints, sites, what-if) when the
+    Sentinel-1 tiles cannot be read. Overwritten by map_flood as soon as radar works again."""
+    from rasterio.transform import from_origin
+    w, s, e, n = bbox
+    shape = (int(round((n - s) / res)), int(round((e - w) / res)))
+    tr = from_origin(w, n, res, res)
+    dem = dem_window(bbox, tr, shape)
+    px_m = res * 111_000
+    ch = river_channel_mask(bbox, tr, shape, np.zeros(shape, bool))
+    hand = hand_nearest_channel(dem, ch, px_m)
+    z = np.zeros(shape, bool)
+    outdir = ROOT / "out"; outdir.mkdir(exist_ok=True)
+    (outdir / f"flood_{tag}.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": []}))
+    np.savez_compressed(outdir / f"flood_{tag}.npz", flood=z, water_now=z, water_ref=z,
+                        transform=np.array([tr.a, tr.b, tr.c, tr.d, tr.e, tr.f]), hand=hand.astype(np.float16))
+    stats = dict(scene=None, scene_time=None, orbit=None, ref_scene=None, ref_time=None, otsu_db=None, flood_km2=None,
+                 water_now_km2=None, water_ref_km2=None, bbox=bbox, res_deg=res, n_polygons=0,
+                 radar="not available" + (f" ({reason[:120]})" if reason else ""))
+    (outdir / f"flood_{tag}.json").write_text(json.dumps(stats, indent=1))
+    return stats
