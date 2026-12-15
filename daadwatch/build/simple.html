@@ -37,12 +37,12 @@ td.num,th.num{text-align:right}
 .detail{display:grid;grid-template-columns:3fr 2fr;gap:28px;margin-top:28px;padding-top:18px;border-top:1px solid var(--fg)}
 .detail>*{min-width:0}
 @media(max-width:820px){.detail{grid-template-columns:1fr}.hide-sm{display:none}}
-.detail h2{font-size:20px;margin-bottom:4px}
-.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.facts div{border-left:2px solid var(--river);padding:0 10px}.facts b{display:block;font-size:22px;font-weight:600}.facts span{font-size:12.5px;color:var(--muted)}
+.detail h2{font-size:20px;margin-bottom:6px}.lead{margin:0 0 12px;font-size:15px;color:var(--muted)}.lead b{color:var(--fg);font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 18px}.facts div{border-left:2px solid var(--river);padding:0 10px}.facts b{display:block;font-size:22px;font-weight:600}.facts span{font-size:12.5px;color:var(--muted)}
 .todo{border:1px solid var(--line);border-top:3px solid var(--line);padding:12px 14px;margin-top:8px}.todo.Watch,.todo.Prepare{border-top-color:var(--warn)}.todo.Act{border-top-color:var(--crit)}
 .todo h3{font-size:15px;margin-bottom:6px}.todo ul{margin:0;padding-left:18px}.todo li{margin:3px 0}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-top:4px}.legend span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:3px;background:var(--c)}
-svg text{font-family:inherit;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+svg text{font-family:inherit}
 .strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0;margin-top:32px;border-top:1px solid var(--fg)}
 .strip>div{padding:14px 18px 14px 0}.strip>div+div{border-left:1px solid var(--line);padding-left:18px}
 .strip h3{font-size:14px;margin-bottom:4px}.strip p{margin:0;font-size:14px}
@@ -96,13 +96,26 @@ const TODO={
  Prepare:(t,b)=>[`Pre-position supplies and a mobile reproductive health team in ${t}.`,'Agree referral transport for complicated births.',b?`Brief the ${b.sites} IDP sites in the flood area (about ${sig2(b.ind)} people) and share GBV safe-space contacts.`:'Brief IDP sites in the flood area and share GBV safe-space contacts.'],
  Act:t=>['Deploy the mobile team and open the safe space.','Move women near term from sites that flooded in 2023 or 2024 to facilities on higher ground.','Report daily to the authorities and the cluster.'],
  None:()=>['No forecast today for this gauge; follow FAO SWALIM bulletins.']};
+// a plain chart: last 30 days measured, 15-day forecast with one likely-range band, two labelled flood levels
+function chart(s){const m=s.model,fc=m.fc,obs=s.obs.slice(-30),n=obs.length,L=fc.time.length,W=640,H=250,ml=34,mr=8,mt=10,mb=26;
+ const lo=Math.min(...obs.map(o=>o[1]),...fc.p10)-.3,hi=Math.max(s.thr.high,...fc.p90,...obs.map(o=>o[1]))+.4;
+ const X=i=>ml+i/(n+L-1)*(W-ml-mr),Y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb),f=v=>v.toFixed(1);
+ let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="River level at ${s.name}: last 30 days and 15-day forecast">`;
+ const step=hi-lo>4?2:1;for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${v} m</text>`;
+ for(const [k,c,lab] of [['moderate','var(--warn)','Moderate'],['high','var(--crit)','High']]){const v=s.thr[k];if(v>lo&&v<hi)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ml+6}" y="${Y(v)-6}" font-size="12.5" fill="${c}">${lab} flood level, ${f(v)} m</text>`}
+ const x0=X(n-1),y0=Y(obs[n-1][1]);
+ g+=`<rect x="${x0}" y="${mt}" width="${W-mr-x0}" height="${H-mt-mb}" fill="var(--sand)" opacity=".6"/>`;
+ g+=`<path d="M${x0} ${y0}L${fc.p90.map((v,i)=>X(n+i)+' '+Y(v)).join('L')}L${fc.p10.slice().reverse().map((v,i)=>X(n+L-1-i)+' '+Y(v)).join('L')}Z" fill="var(--fan)" opacity=".22"/>`;
+ g+=`<path d="M${obs.map((o,i)=>X(i)+' '+Y(o[1])).join('L')}" fill="none" stroke="var(--fg)" stroke-width="2"/><path d="M${x0} ${y0}L${fc.p50.map((v,i)=>X(n+i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--fan)" stroke-width="2.2" stroke-dasharray="6 3"/><circle cx="${x0}" cy="${y0}" r="4" fill="var(--fg)"/>`;
+ g+=`<text x="${X(0)}" y="${H-6}" font-size="12" fill="var(--muted)">${fd(obs[0][0])}</text><text x="${x0}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">Today</text><text x="${W-mr}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--muted)">Forecast to ${fd(fc.time[L-1])}</text>`;
+ return g+'</svg>'}
 function detail(){const r=rows.find(x=>x.k===SEL),s=r.s,m=s&&s.model,o=r.o;
  let left=`<h2>${r.name} <span class="st ${o.l}" style="vertical-align:3px;margin-left:6px">${o.txt}</span></h2>`;
- if(s&&s.stage!=null){left+=`<p class="small" style="margin:0 0 8px">${r.own?'':`Read from the ${s.name} gauge upstream. `}${s.name} is at ${s.stage.toFixed(2)} m, ${s.stage>=s.thr.moderate?`${(s.stage-s.thr.moderate).toFixed(2)} m above`:`${(s.thr.moderate-s.stage).toFixed(2)} m below`} moderate flood level (${s.thr.moderate} m).${m?` Chance of reaching moderate within 7 days: <b>${pct(m.exceed.moderate.within[6])}</b>; high within 15 days: <b>${pct(m.exceed.high.within[14])}</b>.`:''}</p>`}
- left+=m?DW.fan(s,640,300)+`<div class="legend"><span style="--c:var(--fg)">measured (FAO SWALIM)</span><span style="--c:var(--fan)">forecast, with likely range</span><span style="--c:var(--warn)">moderate</span><span style="--c:var(--crit)">high</span></div>${m.beats_persistence?'':'<p class="small">At this gauge the forecast is not yet better than assuming tomorrow equals today: use it for monitoring only.</p>'}`:`<p class="small">No forecast for this gauge today.</p>`;
+ if(s&&s.stage!=null)left+=`<p class="lead">${r.own?'':`From the ${s.name} gauge upstream · `}<b>${s.stage.toFixed(1)} m</b> today, ${Math.abs(s.thr.moderate-s.stage).toFixed(1)} m ${s.stage>=s.thr.moderate?'above':'below'} moderate${m?` · <b>${pct(m.exceed.moderate.within[6])}</b> chance of moderate in 7 days`:''}</p>`;
+ left+=m?chart(s)+(m.beats_persistence?'':'<p class="small">Monitoring only: at this gauge the forecast is not yet better than assuming tomorrow equals today.</p>'):'<p class="small">No forecast for this gauge today.</p>';
  let right='';
- if(r.b){const w=r.w;right+=`<div class="facts"><div><b>${sig2(r.b.pop)}</b><span>people in the flood area</span></div><div><b>${sig2(w.wra)}</b><span>women 15–49</span></div><div><b>${sig2(w.preg)}</b><span>pregnant now</span></div></div><p class="small">${r.t.hand&&r.t.hand.applicable?'Flood area: land low enough above the river to flood, checked against FAO SWALIM flood maps.':'Flood area: FAO SWALIM 2013–2023 flood-prone zone.'} ${r.b.sites} IDP sites. Women and pregnancy figures are planning ratios on WorldPop.</p>`}
- right+=`<div class="todo ${o.l}"><h3>${o.l==='Normal'||o.l==='None'?'What to do':'What to do now ('+o.l+')'}</h3><ul>${TODO[o.l](r.name,r.b).map(x=>`<li>${x}</li>`).join('')}</ul></div><p class="small">Proposed actions for discussion. FAO SWALIM issues the official flood warnings for Somalia.</p>`;
+ if(r.b){const w=r.w;right+=`<div class="facts"><div><b>${sig2(r.b.pop)}</b><span>people in the flood area</span></div><div><b>${sig2(w.wra)}</b><span>women 15–49</span></div><div><b>${sig2(w.preg)}</b><span>pregnant</span></div></div>`}
+ right+=`<div class="todo ${o.l}"><h3>${o.l==='Normal'||o.l==='None'?'What to do':'What to do now'}</h3><ul>${TODO[o.l](r.name,r.b).map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
  $('#detail').innerHTML=`<div>${left}</div><div>${right}</div>`}
 board();detail();
 // flash floods and season, one line each
@@ -111,7 +124,7 @@ const fa=F.filter(t=>t.level!=='quiet');
 $('#flash').innerHTML=!F.length?'<span class="small">Not available in this run.</span>':fa.length?fa.map(t=>`<b>${t.name}</b>: ${t.level}`).join(' · ')+`. Others quiet (${F.filter(t=>t.level==='quiet').map(t=>t.name).join(', ')}).`:`All ${F.length} towns quiet: ${F.map(t=>t.name).join(', ')}. No heavy rain in the last 3 days or expected in the next 7.`;
 const S=D.season;
 $('#season').innerHTML=S?`${S.enso_state[0].toUpperCase()+S.enso_state.slice(1)} (sea surface ${S.oni_latest.oni>=0?'+':''}${S.oni_latest.oni.toFixed(1)} °C). ${/El Ni/.test(S.enso_state)?'El Niño years brought the big Juba and Shabelle floods of 1997, 2015 and 2023: plan for a wetter than normal Deyr.':/La Ni/.test(S.enso_state)?'La Niña years tend to bring a drier Deyr.':'No strong seasonal signal.'}`:'<span class="small">Not available in this run.</span>';
-$('#foot').textContent=`River levels and flood thresholds: FAO SWALIM. Forecast: a statistical model trained on SWALIM's gauge record, checked against 2025–26. People: WorldPop; IDP sites: CCCM. Run ${D.run_id}.`;
+$('#foot').textContent=`Proposed actions are for discussion; FAO SWALIM issues the official flood warnings for Somalia. Flood area: land low enough above the river to flood, checked against SWALIM flood maps; women and pregnancy figures are planning ratios on WorldPop. River levels and flood thresholds: FAO SWALIM. Forecast: a statistical model trained on SWALIM's gauge record, checked against 2025–26. People: WorldPop; IDP sites: CCCM. Run ${D.run_id}.`;
 })();
 (function(){var r=document.documentElement,b=[].slice.call(document.querySelectorAll(".theme button"));function set(m){if(m==="auto")delete r.dataset.theme;else r.dataset.theme=m;b.forEach(function(x){x.setAttribute("aria-pressed",String(x.dataset.m===m))})}var m="auto";try{m=localStorage.getItem("crm-theme")||"auto"}catch(e){}set(m);b.forEach(function(x){x.addEventListener("click",function(){set(x.dataset.m);try{localStorage.setItem("crm-theme",x.dataset.m)}catch(e){}})})})();
 </script>
