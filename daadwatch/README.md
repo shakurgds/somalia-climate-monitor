@@ -112,3 +112,7 @@ FloodsNet + these scenes) is a drop-in at the classification step.
   GBV teams. Women-and-girls figures are MISP planning ratios on WorldPop 2020 until SDS
   2025 district values replace them.
 - Built on SWALIM data; SWALIM issues the official flood warnings.
+
+## Look back
+
+`/daadwatch/lookback/` shows, for any day of 2025–26 at Belet Weyne, Bulo Burti and Jowhar, what the model forecast that morning and what the river then did. It reads `lookback/hindcast.json`, a one-off re-run made by `build/hindcast.py` (trained on data to 2024, past years' rain for the days ahead, no weather forecast). `build/lookback.py OUT.html` writes the page as one file; the daily build publishes it and adds it to the offline pack. Links open a given day: `/daadwatch/lookback/#belet_weyne/2026-10-18`. Arrow keys step a day.
