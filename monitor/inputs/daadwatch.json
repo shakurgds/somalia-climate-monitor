@@ -1,6 +1,6 @@
 {
- "generated": "2026-12-14",
- "run_id": "20261214T1032Z",
+ "generated": "2026-12-15",
+ "run_id": "20261215T0717Z",
  "districts": {
   "SO2001": {
    "kind": "river",
@@ -37,6 +37,12 @@
    "river": null,
    "basis": "forecast",
    "town": "Afgooye"
+  },
+  "SO2605": {
+   "kind": "river",
+   "river": null,
+   "basis": "observed level (monitoring only)",
+   "town": "Dollow"
   },
   "SO2606": {
    "kind": "river",
