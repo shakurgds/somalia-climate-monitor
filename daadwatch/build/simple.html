@@ -98,7 +98,7 @@ const TODO={
  None:()=>['No forecast today for this gauge; follow FAO SWALIM bulletins.']};
 // a plain chart: last 30 days measured, 15-day forecast with one likely-range band, two labelled flood levels
 function chart(s){const m=s.model,fc=m.fc,obs=s.obs.slice(-30),n=obs.length,L=fc.time.length,W=640,H=260,ml=34,mr=86,mt=12,mb=26;
- const lo=Math.min(...obs.map(o=>o[1]),...fc.p10)-.3,hi=Math.max(s.thr.high+.3,...fc.p90,...obs.map(o=>o[1])+.3);
+ const lo=Math.min(...obs.map(o=>o[1]),...fc.p10)-.3,hi=Math.max(s.thr.high,...fc.p90,...obs.map(o=>o[1]))+.4;
  const X=i=>ml+i/(n+L-1)*(W-ml-mr),Y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb),f=v=>v.toFixed(1);
  let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="River level at ${s.name}: last 30 days and 15-day forecast">`;
  const step=hi-lo>4?2:1;for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${v} m</text>`;
