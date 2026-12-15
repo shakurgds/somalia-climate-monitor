@@ -97,18 +97,17 @@ const TODO={
  Act:t=>['Deploy the mobile team and open the safe space.','Move women near term from sites that flooded in 2023 or 2024 to facilities on higher ground.','Report daily to the authorities and the cluster.'],
  None:()=>['No forecast today for this gauge; follow FAO SWALIM bulletins.']};
 // a plain chart: last 30 days measured, 15-day forecast with one likely-range band, two labelled flood levels
-function chart(s){const m=s.model,fc=m.fc,obs=s.obs.slice(-30),n=obs.length,L=fc.time.length,W=640,H=260,ml=34,mr=86,mt=12,mb=26;
+function chart(s){const m=s.model,fc=m.fc,obs=s.obs.slice(-30),n=obs.length,L=fc.time.length,W=640,H=250,ml=34,mr=8,mt=10,mb=26;
  const lo=Math.min(...obs.map(o=>o[1]),...fc.p10)-.3,hi=Math.max(s.thr.high,...fc.p90,...obs.map(o=>o[1]))+.4;
  const X=i=>ml+i/(n+L-1)*(W-ml-mr),Y=v=>mt+(1-(v-lo)/(hi-lo))*(H-mt-mb),f=v=>v.toFixed(1);
  let g=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="River level at ${s.name}: last 30 days and 15-day forecast">`;
  const step=hi-lo>4?2:1;for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${v} m</text>`;
- for(const [k,c,lab] of [['moderate','var(--warn)','Moderate'],['high','var(--crit)','High']]){const v=s.thr[k];if(v>lo&&v<hi)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W-mr+6}" y="${Y(v)+4}" font-size="12.5" fill="${c}">${lab} ${f(v)} m</text>`}
+ for(const [k,c,lab] of [['moderate','var(--warn)','Moderate'],['high','var(--crit)','High']]){const v=s.thr[k];if(v>lo&&v<hi)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${ml+6}" y="${Y(v)-6}" font-size="12.5" fill="${c}">${lab} flood level, ${f(v)} m</text>`}
  const x0=X(n-1),y0=Y(obs[n-1][1]);
- g+=`<rect x="${x0}" y="${mt}" width="${W-mr-x0}" height="${H-mt-mb}" fill="var(--sand)"/>`;
+ g+=`<rect x="${x0}" y="${mt}" width="${W-mr-x0}" height="${H-mt-mb}" fill="var(--sand)" opacity=".6"/>`;
  g+=`<path d="M${x0} ${y0}L${fc.p90.map((v,i)=>X(n+i)+' '+Y(v)).join('L')}L${fc.p10.slice().reverse().map((v,i)=>X(n+L-1-i)+' '+Y(v)).join('L')}Z" fill="var(--fan)" opacity=".22"/>`;
  g+=`<path d="M${obs.map((o,i)=>X(i)+' '+Y(o[1])).join('L')}" fill="none" stroke="var(--fg)" stroke-width="2"/><path d="M${x0} ${y0}L${fc.p50.map((v,i)=>X(n+i)+' '+Y(v)).join('L')}" fill="none" stroke="var(--fan)" stroke-width="2.2" stroke-dasharray="6 3"/><circle cx="${x0}" cy="${y0}" r="4" fill="var(--fg)"/>`;
- g+=`<text x="${X(0)}" y="${H-6}" font-size="12" fill="var(--muted)">${fd(obs[0][0])}</text><text x="${x0}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">Today</text><text x="${W-mr}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--muted)">${fd(fc.time[L-1])}</text>`;
- g+=`<text x="${(ml+x0)/2}" y="${mt+14}" text-anchor="middle" font-size="12" fill="var(--muted)">Measured</text><text x="${(x0+W-mr)/2}" y="${mt+14}" text-anchor="middle" font-size="12" fill="var(--muted)">Forecast</text>`;
+ g+=`<text x="${X(0)}" y="${H-6}" font-size="12" fill="var(--muted)">${fd(obs[0][0])}</text><text x="${x0}" y="${H-6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--fg)">Today</text><text x="${W-mr}" y="${H-6}" text-anchor="end" font-size="12" fill="var(--muted)">Forecast to ${fd(fc.time[L-1])}</text>`;
  return g+'</svg>'}
 function detail(){const r=rows.find(x=>x.k===SEL),s=r.s,m=s&&s.model,o=r.o;
  let left=`<h2>${r.name} <span class="st ${o.l}" style="vertical-align:3px;margin-left:6px">${o.txt}</span></h2>`;
