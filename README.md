@@ -5,7 +5,7 @@ Two tools for climate and flood early warning in Somalia, built only from open d
 | Tool | What it is | Updated | Page |
 |---|---|---|---|
 | **Climate risk monitor** (`monitor/`) | District map and action list: rain (CHIRPS SPI), vegetation (VCI), satellite flood water (FloodScan), displacement (IOM DTM), Daad Watch river triggers, insecurity (ACLED), IPC phase, JRC flood hazard x WorldPop. One action stage per district and the women and births in the affected area. | Monthly in Gu and Deyr, once in each dry season, and the same day Daad Watch puts a new district at Prepare or higher | `/monitor/` |
-| **Daad Watch** (`daadwatch/`) | Juba and Shabelle river stage forecast (quantile LSTM on FAO SWALIM gauges), Sentinel-1 radar flood maps, exposure in 12 river towns, flash-flood watch in 5 towns | Daily, 12:40 EAT | `/daadwatch/` (briefing), `/daadwatch/app/` (map) |
+| **Daad Watch** (`daadwatch/`) | Juba and Shabelle river stage forecast (quantile LSTM on FAO SWALIM gauges), Sentinel-1 radar flood maps, exposure in 12 river towns, flash-flood watch in 5 towns | Daily, 12:40 EAT | `/daadwatch/` (briefing), `/daadwatch/app/` (map), `/daadwatch/lookback/` (any past day of 2025–26: what the model said, and what the river did) |
 
 Live site: https://shakurgds.github.io/somalia-climate-monitor/
 
