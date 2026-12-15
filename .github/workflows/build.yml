@@ -133,6 +133,9 @@ jobs:
           mkdir -p _site/daadwatch/full
           cp daadwatch/out/outlook.html _site/daadwatch/index.html
           cp daadwatch/out/daadwatch.html _site/daadwatch/full/index.html
+          mkdir -p _site/daadwatch/lookback
+          python daadwatch/build/lookback.py daadwatch/out/lookback.html
+          cp daadwatch/out/lookback.html _site/daadwatch/lookback/index.html
           cp -r daadwatch/app/index.html daadwatch/app/app.js daadwatch/app/render.js daadwatch/app/style.css \
                 daadwatch/app/leaflet.js daadwatch/app/leaflet.css daadwatch/app/data _site/daadwatch/app/
           python scripts/stamp_site.py _site
@@ -146,6 +149,7 @@ jobs:
             monitor/climate-risk-monitor.html
             daadwatch/out/daadwatch.html
             daadwatch/out/outlook.html
+            daadwatch/out/lookback.html
           retention-days: 30
 
       - uses: actions/upload-pages-artifact@v3
