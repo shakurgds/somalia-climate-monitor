@@ -1,0 +1,46 @@
+name: Daad Watch hindcast
+
+# One-off check of past forecasts against what the river did. Runs only on this branch.
+on:
+  push:
+    branches: [claude/project-thread-wdrjt5]
+    paths: [daadwatch/build/hindcast.py, .github/workflows/hindcast.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  hindcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Restore Daad Watch working data
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            daadwatch/data
+            daadwatch/out
+            daadwatch/app/data
+          key: daadwatch-none
+          restore-keys: daadwatch-
+      - name: Run hindcast
+        working-directory: daadwatch
+        run: |
+          ls data out | head -50
+          PYTHONPATH=src python build/hindcast.py
+      - name: Commit result
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+          git add -f daadwatch/out/hindcast.json
+          git commit -m "Daad Watch hindcast result"
+          git push
